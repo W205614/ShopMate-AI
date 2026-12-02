@@ -1,14 +1,14 @@
 # 容器分发与第三方源码
 
-API 和 Web 镜像适用于 Linux/amd64，分别发布到 `ghcr.io/w205614/shopmate-ai-api` 和 `ghcr.io/w205614/shopmate-ai-web`。版本使用不可覆盖的 `vX.Y.Z` 标签，部署时可固定到 [v0.2.0 的 Registry 摘要](releases/release-v0.2.0.md#镜像与对应源码)。本项目发布 API 和 Web 容器包，生产 Caddy 入口从源码构建。
+API 和 Web 镜像适用于 Linux/amd64，分别发布到 `ghcr.io/w205614/shopmate-ai-api` 和 `ghcr.io/w205614/shopmate-ai-web`。版本使用不可覆盖的 `vX.Y.Z` 标签，部署时可固定到 [v0.2.1 的 Registry 摘要](releases/release-v0.2.1.md#镜像与对应源码)。本项目发布 API 和 Web 容器包，生产 Caddy 入口从源码构建。
 
 ## 获取和启动
 
 克隆项目、从 `.env.example` 初始化 `.env`，按 [README](../README.md#快速部署) 设置管理员密码和数据目录。在 `.env` 中增加以下两行即可直接使用公开镜像，无需安装 Node.js/npm 或本机构建，也无需 GitHub 登录：
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.0
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.0
+API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.1
+WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.1
 ```
 
 ```sh

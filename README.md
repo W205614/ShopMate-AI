@@ -23,7 +23,7 @@ git clone https://github.com/W205614/ShopMate-AI.git
 cd ShopMate-AI
 ```
 
-以下命令使用 v0.2.0 的公开 API 和 Web 镜像。固定部署可使用[镜像摘要](docs/releases/release-v0.2.0.md#镜像与对应源码)，对应源码附件见 [v0.2.0 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.0)。如需查看匹配的源码，执行 `git switch --detach v0.2.0`。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md)准备可验证的恢复资料。
+以下命令使用 v0.2.1 的公开 API 和 Web 镜像。镜像摘要查阅方式见[发布说明](docs/releases/release-v0.2.1.md#镜像与对应源码)，对应源码附件见 [v0.2.1 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.1)。如需查看匹配的源码，执行 `git switch --detach v0.2.1`。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md)准备可验证的恢复资料。
 
 在项目根目录复制配置模板。Windows PowerShell：
 
@@ -44,8 +44,8 @@ Linux 或 macOS：
 在同一 `.env` 中添加以下两行，选择已发布的镜像（公开拉取无需 GitHub 登录）：
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.0
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.0
+API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.1
+WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.1
 ```
 
 ### 3. 启动服务

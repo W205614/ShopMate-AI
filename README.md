@@ -14,16 +14,18 @@ ShopMate-AI 是一个中文单店商城。顾客选规格、下单和申请售�
 
 ## 快速部署
 
-准备 Git、已启动的 Docker 和支持 `--wait` 的 Docker Compose。下面直接拉取公开的 API/Web Packages，无需安装 Node.js、npm 或自行编译；镜像适用于 Linux/amd64，Windows Docker Desktop 使用 Linux 容器。默认体验无需模型密钥。
+### 1. 前置条件
 
-### 1. 获取项目
+准备 Git、已启动的 Docker 和支持 `--wait` 的 Docker Compose。预构建镜像适用于 Linux/amd64，已在 Windows Docker Desktop 的 Linux 容器模式和 Linux/amd64 CI 环境验证。ARM64（含 Apple Silicon）没有已发布的原生镜像。源码构建的验收范围同样是 Linux/amd64。演示交易无需模型密钥。
+
+### 2. 获取项目与配置
 
 ```sh
-git clone https://github.com/W205614/ShopMate-AI.git
+git clone --branch v0.2.1 https://github.com/W205614/ShopMate-AI.git
 cd ShopMate-AI
 ```
 
-以下命令使用 v0.2.1 的公开 API 和 Web 镜像。镜像摘要查阅方式见[发布说明](docs/releases/release-v0.2.1.md#镜像与对应源码)，对应源码附件见 [v0.2.1 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.1)。如需查看匹配的源码，执行 `git switch --detach v0.2.1`。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md)准备可验证的恢复资料。
+获取 v0.2.1 的源码和 Compose 配置。镜像摘要和对应源码附件见 [v0.2.1 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.1)。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。
 
 在项目根目录复制配置模板。Windows PowerShell：
 
@@ -37,16 +39,7 @@ Linux 或 macOS：
 [ -f .env ] || cp .env.example .env
 ```
 
-### 2. 初始化配置
-
 打开 `.env`，填写 `ADMIN_PASSWORD`，使用 10–128 位、至少包含字母和数字的密码。首次启动会创建管理员，用户名默认为 `admin`。已有部署请使用[密码维护命令](docs/development.md#账号维护)修改密码。
-
-在同一 `.env` 中添加以下两行，选择已发布的镜像（公开拉取无需 GitHub 登录）：
-
-```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.1
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.1
-```
 
 ### 3. 启动服务
 
@@ -62,25 +55,49 @@ ls -ldn -- ./backups
 
 已有目录先核对用途和权限，仅按需调整目录本身。Windows Docker Desktop 通常可直接启动。首次备份的可写性和恢复校验见[可靠性与运维](docs/reliability.md#正常运行和观测)。
 
+**使用公开镜像**。在 `.env` 添加或取消注释下面的两行。公开拉取无需 GitHub 登录。
+
+```dotenv
+API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.1
+WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.1
+```
+
 ```sh
 docker compose pull api web
 docker compose up -d --no-build --wait
 docker compose ps
 ```
 
-当 `api` 和 `web` 均显示 `healthy`，打开[健康接口](http://localhost:18086/api/health)，应看到 `{"status":"ok"}`。随后即可进入[商城](http://localhost:18086/)或[管理后台](http://localhost:18086/admin/login)。默认仅供本机访问，体验时统一使用 `localhost`。
+#### 从源码构建
 
-启动失败时，用 `docker compose logs --tail 100 api web` 查看日志。端口占用、镜像源及公网访问配置见[开发与运维](docs/development.md)。日常停止用 `docker compose stop`，再次启动用 `docker compose up -d --no-build --wait`。业务数据在 Docker 卷中，`docker compose down -v` 会删除该卷。镜像摘要、源码材料和版本升级见[容器分发说明](docs/container-distribution.md)。
-
-### 从源码构建
-
-需要运行尚未发布的源码修改时，将 `.env` 的 `API_IMAGE` 和 `WEB_IMAGE` 分别设为 `shopmate-ai-api:local`、`shopmate-ai-web:local`，然后执行：
+需要从克隆的源码运行时，将 `.env` 的 `API_IMAGE` 和 `WEB_IMAGE` 分别设为 `shopmate-ai-api:local`、`shopmate-ai-web:local`。构建需要访问基础镜像仓库和 npm 源。
 
 ```sh
 docker compose up -d --build --wait
+docker compose ps
 ```
 
-构建需要访问基础镜像仓库和 npm 源；仅体验正式版本时使用上面的 Packages 启动入口即可。
+### 4. 访问
+
+当 `api` 和 `web` 均显示 `healthy`，打开[健康接口](http://localhost:18086/api/health)，应看到 `{"status":"ok"}`。随后即可进入[商城](http://localhost:18086/)或[管理后台](http://localhost:18086/admin/login)。默认仅供本机访问，体验时统一使用 `localhost`。
+
+### 5. 第一次体验
+
+新商城已包含商品、分类和 FAQ。用第一笔订单体验顾客和运营人员如何配合。
+
+1. 在商城[注册顾客账号](http://localhost:18086/register)。库存和价格筛选会显示符合条件的商品规格。选好规格和数量后，可在商品页选省份试算运费，进入结算后按实际地址与优惠重新报价。
+2. 完成模拟支付并记下订单号。另开标签页，用刚配置的管理员账号登录后台。在“订单管理”找到订单，填入模拟承运商和单号后发货。运营首页可查看待发货、售后审核和人工接待的超时情况。
+3. 回到商城核对物流并确认收货。若售后需要寄回商品或人工客服需要补充信息，可从置顶的待处理通知进入对应申请或会话。
+
+![v0.1.6 商城按价格和库存筛选后展示匹配的商品规格](docs/screenshots/v016-catalogue.jpg)
+
+开启 AI 客服前，按[模型配置说明](docs/ai-support.md#模型配置)了解会话与知识资料的外部处理范围。顾客可按商品或本人订单发起咨询。选购时可给出用途、预算和配送省份，由服务端核对当前有货且可配送的规格，点击卡片可打开对应规格。加购、取消待付款订单和申请售后均须顾客确认。历史真实模型验收见 [v0.2.0 发布说明](docs/releases/release-v0.2.0.md)。
+
+### 6. 常见问题
+
+- **启动失败。** 使用 `docker compose logs --tail 100 api web` 查看日志。镜像和配置排查见[开发与运维](docs/development.md)。
+- **端口 18086 已占用。** 按[端口配置](docs/development.md)同时修改 `APP_PORT` 和 `APP_ORIGINS`，访问时使用新端口。
+- **停止或再次启动。** 使用 `docker compose stop` 停止服务，使用 `docker compose up -d --no-build --wait` 再次启动。业务数据在 Docker 卷中，`docker compose down -v` 会删除该卷。版本升级和镜像摘要见[容器分发说明](docs/container-distribution.md)。
 
 ## 生产版与外部接入
 
@@ -96,23 +113,11 @@ docker compose up -d --build --wait
 
 本地协议与功能验证已完成，真实平台接入按[验收清单](docs/integrations.md#本地验证与实网验收)进行。后台“接入状态”展示配置和运行数据。首次运行使用下面的演示流程；生产环境使用独立 `.env.production` 和生产 Compose，本机备份配置单独保留。
 
-v0.2.0 源码提供生产用 Caddy 的构建入口。依赖修复、构建与镜像扫描见 [HTTPS 入口安全说明](docs/security/production-edge-security.md)。
+生产用 Caddy 入口随当前版本源码提供。依赖修复、构建与镜像扫描见 [HTTPS 入口安全说明](docs/security/production-edge-security.md)。
 
 微信 H5 支付链接遵循官方五分钟有效期；到期后先查单，再按原支付单号恢复链接，跳转前重新确认状态，详见[H5 链接刷新与限制](docs/integrations.md#h5-支付链接刷新)。
 
 v0.2.0 支持一张订单按同一商家的多个仓库分配商品，顾客一次付款并按包裹确认收货。操作与迁移见[多仓库存与履约](docs/warehouses.md)，范围与验证见 [v0.2.0 发布说明](docs/releases/release-v0.2.0.md)。历次发布可从[文档导航](docs/README.md)查阅。
-
-## 第一次体验
-
-新商城已包含商品、分类和 FAQ。用第一笔订单体验顾客和运营人员如何配合：
-
-1. 在商城[注册顾客账号](http://localhost:18086/register)。库存和价格筛选会显示符合条件的商品规格。选好规格和数量后，可在商品页选省份试算运费，进入结算后按实际地址与优惠重新报价。
-2. 完成模拟支付并记下订单号。另开标签页，用刚配置的管理员账号登录后台。在“订单管理”找到订单，填入模拟承运商和单号后发货。运营首页可查看待发货、售后审核和人工接待的超时情况。
-3. 回到商城核对物流并确认收货。若售后需要寄回商品或人工客服需要补充信息，可从置顶的待处理通知进入对应申请或会话。
-
-![v0.1.6 商城按价格和库存筛选后展示匹配的商品规格](docs/screenshots/v016-catalogue.jpg)
-
-开启 AI 客服前，按[模型配置说明](docs/ai-support.md#模型配置)了解会话与知识资料的外部处理范围。顾客可按商品或本人订单发起咨询。选购时可给出用途、预算和配送省份，由服务端核对当前有货且可配送的规格，点击卡片可打开对应规格。加购、取消待付款订单和申请售后均须顾客确认。v0.2.0 的代表性真实模型验收见[发布说明](docs/releases/release-v0.2.0.md)。
 
 ## 运行架构
 

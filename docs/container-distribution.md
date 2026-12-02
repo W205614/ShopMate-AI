@@ -4,7 +4,7 @@ API 和 Web 镜像适用于 Linux/amd64，分别发布到 `ghcr.io/w205614/shopm
 
 ## 获取和启动
 
-克隆项目、从 `.env.example` 初始化 `.env`，按 [README](../README.md#快速部署) 设置管理员密码和数据目录。在 `.env` 中增加以下两行即可直接使用公开镜像，无需安装 Node.js/npm 或本机构建，也无需 GitHub 登录：
+按 [README](../README.md#快速部署) 克隆 `v0.2.1`，从 `.env.example` 初始化 `.env`，并设置管理员密码和数据目录。在 `.env` 中添加或取消注释下面两行即可直接使用公开镜像，无需安装 Node.js/npm、本机构建或 GitHub 登录。
 
 ```dotenv
 API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.1

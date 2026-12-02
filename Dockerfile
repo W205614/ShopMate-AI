@@ -9,15 +9,17 @@ RUN npm run build
 
 FROM nginx:1.30.8-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900
 ARG ALPINE_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+# The official image supplies its own nginx package and config at this version.
 RUN sed -i "s#https://dl-cdn.alpinelinux.org/alpine#${ALPINE_MIRROR%/}#g" /etc/apk/repositories \
     && apk --timeout 60 update \
-    && apk --timeout 60 upgrade \
+    && apk --timeout 60 upgrade --ignore nginx \
     && apk --timeout 60 add 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
     && rm -rf /var/cache/apk/*
 ARG VCS_REF=local
 LABEL org.opencontainers.image.source="https://github.com/W205614/ShopMate-AI" \
       org.opencontainers.image.revision=$VCS_REF
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+RUN nginx -t
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 COPY LICENSE /usr/share/nginx/html/licenses/shopmate.txt
 COPY THIRD_PARTY_NOTICES.md /usr/share/nginx/html/licenses/THIRD_PARTY_NOTICES.md

@@ -21,11 +21,11 @@ ShopMate-AI 是一个中文单店商城。顾客选规格、下单和申请售�
 ### 2. 获取项目与配置
 
 ```sh
-git clone --branch v0.2.1 https://github.com/W205614/ShopMate-AI.git
+git clone --branch v0.2.2 https://github.com/W205614/ShopMate-AI.git
 cd ShopMate-AI
 ```
 
-获取 v0.2.1 的源码和 Compose 配置。镜像摘要和对应源码附件见 [v0.2.1 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.1)。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。
+获取 v0.2.2 的源码和 Compose 配置。镜像摘要和对应源码附件见 [v0.2.2 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.2)。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。
 
 在项目根目录复制配置模板。Windows PowerShell：
 
@@ -58,8 +58,8 @@ ls -ldn -- ./backups
 **使用公开镜像**。在 `.env` 添加或取消注释下面的两行。公开拉取无需 GitHub 登录。
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.1
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.1
+API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.2
+WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.2
 ```
 
 ```sh

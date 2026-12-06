@@ -22,6 +22,7 @@ afterEach(() => {
 describe("durable AI service quotas", () => {
   it("fails closed when a runtime provider call omits its database budget", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AI_DAILY_PROVIDER_CALLS", "1");
     vi.stubEnv("LLM_API_KEY", "synthetic-key");
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
@@ -37,7 +38,7 @@ describe("durable AI service quotas", () => {
   });
 
   it.each([
-    ["AI_DAILY_PROVIDER_CALLS", "0"],
+    ["AI_DAILY_PROVIDER_CALLS", "-1"],
     ["AI_USER_DAILY_CONSULTATIONS", "NaN"],
     ["SUPPORT_MAX_USER_TURNS", "1000000000"],
   ])(
@@ -47,6 +48,34 @@ describe("durable AI service quotas", () => {
       expect(() => resourceLimits()).toThrow(name);
     },
   );
+
+  it("lets consultations and provider calls pass the old daily quotas by default", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AI_USER_DAILY_CONSULTATIONS", undefined);
+    vi.stubEnv("AI_DAILY_PROVIDER_CALLS", undefined);
+    vi.stubEnv("LLM_API_KEY", "synthetic-key");
+    const fetcher = vi.fn(async () =>
+      Response.json({
+        choices: [{ message: { role: "assistant", content: "合成答复" } }],
+      }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const sql = new DatabaseSync(":memory:");
+    try {
+      for (let index = 0; index < 101; index++) {
+        reserveConsultation(sql, "u1");
+        await withProviderBudget(sql, () => chat([]));
+      }
+      expect(fetcher).toHaveBeenCalledTimes(101);
+      expect(
+        sql
+          .prepare("SELECT name FROM sqlite_master WHERE name='ai_daily_usage'")
+          .get(),
+      ).toBeUndefined();
+    } finally {
+      sql.close();
+    }
+  });
 
   it("keeps a shared cap across connections and close/reopen without resetting usage", () => {
     vi.stubEnv("AI_DAILY_PROVIDER_CALLS", "2");

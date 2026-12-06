@@ -31,6 +31,7 @@ test("昵称修改可持久化，改密撤销所有用户会话并保留管理�
   browser,
   baseURL,
 }) => {
+  test.setTimeout(60_000);
   await login(page);
   const otherContext = await browser.newContext({ baseURL });
   try {

@@ -466,6 +466,7 @@ async function runWorker<T>(
         "TMP",
         "SystemRoot",
         "SEND_EMBEDDING_DIMENSIONS",
+        "AI_DAILY_PROVIDER_CALLS",
       ].includes(key) ||
       /^(LLM_|EMBEDDING_|RERANKER_|AI_PROVIDER_TIMEOUT_MS$)/.test(key)
     )

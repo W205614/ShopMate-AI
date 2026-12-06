@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onErrorCaptured } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { canOpenAdminPath } from "./router";
 import { useShop } from "./stores/shop";
 import {
   hasPasswordChangeNotice,
@@ -14,6 +15,12 @@ const route = useRoute(),
   router = useRouter();
 const expectedRole = computed(() =>
   route.path.startsWith("/admin") ? "admin" : "user",
+);
+const adminForbidden = computed(
+  () =>
+    route.meta.auth === "admin" &&
+    shop.adminSession &&
+    !canOpenAdminPath(route.path, shop.adminSession.permissions ?? []),
 );
 let redirecting = false;
 let automaticLogin: {
@@ -58,6 +65,10 @@ watch(
       !((role === "user" || role === "admin") && hasConfirmedLogout(role))
     )
       return;
+    if (adminForbidden.value) {
+      void router.replace("/forbidden");
+      return;
+    }
     if (
       (role === "user" && !shop.userSession) ||
       (role === "admin" && !shop.adminSession)
@@ -195,7 +206,11 @@ onErrorCaptured((cause) => {
       {{ reconnecting ? "正在连接…" : "重新连接" }}
     </button>
   </div>
-  <p v-else-if="unauthorized" class="page-loading" role="status">
+  <p
+    v-else-if="unauthorized || adminForbidden"
+    class="page-loading"
+    role="status"
+  >
     正在确认登录状态…
   </p>
   <div v-else-if="error" class="app-failure" role="alert">

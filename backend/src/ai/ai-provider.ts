@@ -38,7 +38,7 @@ export function aiConfig() {
     maxConcurrent: integerSetting("AI_MAX_CONCURRENT", 2, 1, 8),
     maxQueue: integerSetting("AI_MAX_QUEUE", 20, 1, 100),
     rerankerTimeoutMs:
-      integerSetting("RERANKER_TIMEOUT_SECONDS", 2, 1, 30) * 1000,
+      integerSetting("RERANKER_TIMEOUT_SECONDS", 5, 1, 30) * 1000,
     embeddingModel:
       process.env.EMBEDDING_MODEL ||
       process.env.EMBEDDING_MODEL_ID ||

@@ -17,8 +17,8 @@ AI 功能在现有 Node.js／Express、Vue 和 SQLite 服务内运行，仍使�
 | `AI_PROVIDER_TIMEOUT_MS`        | `30000`；单次对话／Embedding 请求超时，允许 100–90000 ms                             |
 | `AI_MAX_CONCURRENT`             | `2`；全局同时处理会话数，允许 1–8                                                    |
 | `AI_MAX_QUEUE`                  | `20`；除并发处理数外的排队容量，允许 1–100                                           |
-| `AI_USER_DAILY_CONSULTATIONS`   | `20`；每账号每日 AI 咨询数，失败任务重试也占一次，允许 1–10000                       |
-| `AI_DAILY_PROVIDER_CALLS`       | `100`；全局每日对话、Embedding、重排和视觉请求数，允许 1–100000                      |
+| `AI_USER_DAILY_CONSULTATIONS`   | `0` 表示不限；可设 1–10000 限制每账号每日 AI 咨询数，失败任务重试也计数              |
+| `AI_DAILY_PROVIDER_CALLS`       | `0` 表示不限；可设 1–100000 限制全局每日对话、Embedding、重排和视觉请求数            |
 | `SUPPORT_DAILY_CONVERSATIONS`   | `20`；每账号每日新建会话数，允许 1–1000                                              |
 | `SUPPORT_MAX_USER_TURNS`        | `100`；每会话用户消息轮次上限，允许 1–1000                                           |
 | `AI_KNOWLEDGE_MAX_CHUNKS`       | `5000`；全库索引分段上限，包含草稿及保留版本，允许 1–100000                          |
@@ -32,7 +32,7 @@ AI 功能在现有 Node.js／Express、Vue 和 SQLite 服务内运行，仍使�
 | `RERANKER_URL`                  | `https://api.siliconflow.cn/v1/rerank`；也可填写兼容服务的基址                       |
 | `RERANKER_API_KEY`              | 重排服务 Key                                                                         |
 | `RERANKER_MODEL`                | `BAAI/bge-reranker-v2-m3`；显式配置优先                                              |
-| `RERANKER_TIMEOUT_SECONDS`      | `2`；独立重排请求超时，允许 1–30 s                                                   |
+| `RERANKER_TIMEOUT_SECONDS`      | `5`；独立重排请求超时，允许 1–30 s                                                   |
 
 切换到 OpenAI 时，将 `LLM_BASE_URL` 和 `EMBEDDING_BASE_URL` 设为 `https://api.openai.com/v1`，并分别填写本机 `LLM_API_KEY` 和 `EMBEDDING_API_KEY`。对话和图片转录可使用 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)：设置 `LLM_MODEL_ID=gpt-6-luna`，适配器使用 `reasoning_effort=none` 和 `max_completion_tokens=4096`，支持现有 Chat Completions 工具调用流程。DeepSeek 的 `thinking` 参数只发送给 `deepseek-*` 模型。
 
@@ -40,7 +40,7 @@ Embedding 使用 [text-embedding-3-large](https://developers.openai.com/api/docs
 
 完整文档检索需配置对话与 Embedding；Reranker 不可用时可降级。仅使用商品／订单工具和 FAQ 时，不需要先上传文档。`AI_ENABLED` 控制客服对话，文档上传后的处理任务独立运行，仍可能调用 Embedding 或视觉模型。
 
-数值配置仅在未设置时使用默认值；非法值、非整数或越界值会在启动时明确报错。`0` 不是停用额度的方式，关闭对话使用 `AI_ENABLED=false`。文档任务的 `AI_PROVIDER_BUDGET_EXHAUSTED` 表示当日额度耗尽；`AI_PROVIDER_BUDGET_UNAVAILABLE` 表示额度数据库或进程通信不可用，应先检查服务状态。
+数值配置仅在未设置时使用默认值，非法值、非整数或越界值会在启动时明确报错。已有部署显式配置了正数额度时，可改为 `0` 并使用支持该配置的 API 镜像解除额度。关闭对话使用 `AI_ENABLED=false`。启用正数服务额度后，文档任务的 `AI_PROVIDER_BUDGET_EXHAUSTED` 表示当日额度耗尽，`AI_PROVIDER_BUDGET_UNAVAILABLE` 表示额度数据库或进程通信不可用。
 
 修改 `.env` 后，在根目录执行：
 
@@ -67,7 +67,7 @@ docker compose ps
 
 澄清可指定缺失的商品、规格、数量、订单、售后原因、明细、预算或用途。明显的选购澄清缺少预算且模型未给出具体缺失字段时，服务端会询问预算。其他未提供字段的澄清使用通用提示。政策引用必须通过 `presentation.sourceQuotes` 选择来源中的完整相关句，缺少摘录时在原有四次请求上限内纠正，不直接展示整段来源。服务端检查逐字匹配及句子边界，避免截掉否定词、数字或同句条件；完整来源仍可展开核对。商品及订单事实由服务端渲染，不使用知识摘录字段。发布审核和模型评测同时核对跨句条件与引用相关性。没有有效事实则标记 `handoff`；消息持久化 `replyKind`，便于独立统计误拒答。评测与人工评分流程见 [AI 质量验证](ai-quality.md)。
 
-每日额度按北京时间（`Asia/Shanghai`）切日，使用数据库账本，重启不重置；新部署的账本从首次使用开始计数。外部请求在发起前用短事务占用全局额度，失败请求也计入，网络等待不持有写事务；文档子进程先通过 IPC 向主进程申请额度。超额不发出新的供应商请求，用户可转人工或次日再试。消息和幂等结果仍保留；重复重放已完成业务请求不重复扣次数。独立40条协议验收使用 `compose.quality.yaml` 中200次咨询／2000次服务请求额度；真实模型验收另外受原有代理100次／20分钟预算约束。
+AI 咨询和供应商请求默认不限额，供应商账户自身的限流或额度按其响应处理。配置正数额度后，系统按北京时间（`Asia/Shanghai`）在数据库计数，重启不重置。供应商请求在发起前用短事务占用额度，失败请求也计入，网络等待期间释放写事务。文档子进程通过 IPC 向主进程申请额度。超额时用户可以转人工或次日再试。重复重放已完成业务请求不重复扣次数。独立协议验收使用 `compose.quality.yaml` 中的 200 次咨询和 2000 次服务请求额度，原有真实模型验收代理另有限额。
 
 ## 知识上传、版本与检索
 

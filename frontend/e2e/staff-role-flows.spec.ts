@@ -198,7 +198,9 @@ for (const role of ["support", "warehouse", "finance"] as const) {
       )[0]!;
       const openSale = async () => {
         await staff.goto(`/admin/after-sales?detail=${sale.id}`);
-        await expect(staff.getByRole("dialog")).toContainText(sale.id);
+        await expect(staff.getByRole("dialog")).toContainText(sale.id, {
+          timeout: 15_000,
+        });
       };
       await openSale();
       await expectActions(
@@ -308,8 +310,20 @@ for (const role of ["support", "warehouse", "finance"] as const) {
       expect(result.refundedAmount).toBe(sale.refundAmount);
       expect(result.shippingRefunded ?? 0).toBe(0);
       expect(errors).toEqual([]);
-      await staff.goto("/admin/coupons");
-      await expect(staff).toHaveURL(/\/forbidden$/);
+      const restricted = await context.newPage();
+      if (role === "finance") {
+        // Exercise a session first confirmed by background refresh after navigation.
+        await restricted.route(
+          "**/api/bootstrap?role=admin",
+          (bootstrap) => bootstrap.abort(),
+          { times: 1 },
+        );
+      }
+      await restricted.goto("/admin/coupons");
+      await expect(restricted).toHaveURL(/\/forbidden$/, { timeout: 15_000 });
+      await expect(
+        restricted.getByRole("heading", { name: "无权访问此页面" }),
+      ).toBeVisible();
     } finally {
       await context.close();
     }

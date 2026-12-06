@@ -437,6 +437,29 @@ describe("paged read contracts", () => {
       true,
     );
     expect(expiredAdmin.total).toBe(1);
+    for (const [staffRole, status] of [
+      ["finance", 403],
+      ["operations", 200],
+    ] as const) {
+      sql
+        .prepare(
+          "INSERT INTO accounts(id,username,name,role,password_hash,created_at) VALUES(?,?,?,?,?,?)",
+        )
+        .run(staffRole, staffRole, staffRole, "admin", "unused-test-hash", 1);
+      sql
+        .prepare("INSERT INTO staff_access VALUES(?,?,?)")
+        .run(staffRole, staffRole, 1);
+      sql
+        .prepare(
+          "INSERT INTO sessions(token_hash,account_id,expires_at) VALUES(?,?,?)",
+        )
+        .run(tokenHash(`${staffRole}-token`), staffRole, at + 60000);
+      const response = await fetch(
+        `${base}/api/collections/coupons?role=admin&id=z-inactive`,
+        { headers: { Cookie: `shopmate_admin=${staffRole}-token` } },
+      );
+      expect(response.status).toBe(status);
+    }
   });
 
   it("returns complete owner member totals and coupon context beyond bootstrap pages", async () => {

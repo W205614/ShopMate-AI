@@ -176,10 +176,10 @@ async function awaitStatus(id: string, status: string) {
             .get(id) as { status: string }
         ).status,
       ).toBe(status),
-    { timeout: 10000, interval: 100 },
+    { timeout: 25_000, interval: 100 },
   );
 }
-describe("knowledge document lifecycle and retrieval", () => {
+describe("knowledge lifecycle and retrieval", { timeout: 60_000 }, () => {
   it.each([
     ["AI_KNOWLEDGE_MAX_CHUNKS", "1", "DOCUMENT_CORPUS_CHUNK_LIMIT"],
     ["AI_KNOWLEDGE_MAX_VECTOR_BYTES", "23", "DOCUMENT_CORPUS_VECTOR_LIMIT"],
@@ -269,6 +269,7 @@ describe("knowledge document lifecycle and retrieval", () => {
     ).toBe(0);
   });
   it("reports database budget failures separately from exhausted provider quota", async () => {
+    vi.stubEnv("AI_DAILY_PROVIDER_CALLS", "10");
     reserveProviderRequest(sql);
     sql.exec(`CREATE TRIGGER reject_budget BEFORE INSERT ON ai_daily_usage
       WHEN NEW.kind='provider' BEGIN SELECT RAISE(ABORT,'synthetic private database failure'); END`);

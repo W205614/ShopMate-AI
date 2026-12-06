@@ -712,7 +712,10 @@ export function registerReadRoutes(app: Express, sql: DatabaseSync) {
       role === "admin"
         ? signed(sql, req, "admin")
         : findSession(sql, req, "user");
-    if (!publicCollections.has(collection)) {
+    if (
+      !publicCollections.has(collection) ||
+      (role === "admin" && collection === "coupons")
+    ) {
       if (!session) throw new HttpError(401, "请先登录");
       if (role === "admin") {
         const permissions = collectionPermission(collection);

@@ -12,16 +12,11 @@ export function resourceLimits() {
   return {
     userDailyConsultations: integerSetting(
       "AI_USER_DAILY_CONSULTATIONS",
-      20,
-      1,
+      0,
+      0,
       10000,
     ),
-    dailyProviderCalls: integerSetting(
-      "AI_DAILY_PROVIDER_CALLS",
-      100,
-      1,
-      100000,
-    ),
+    dailyProviderCalls: integerSetting("AI_DAILY_PROVIDER_CALLS", 0, 0, 100000),
     dailyConversations: integerSetting(
       "SUPPORT_DAILY_CONVERSATIONS",
       20,
@@ -55,6 +50,7 @@ function reserve(
   code: string,
   message: string,
 ) {
+  if (limit === 0) return;
   const apply = () => {
     sql.exec(`CREATE TABLE IF NOT EXISTS ai_daily_usage(
       day TEXT NOT NULL,kind TEXT NOT NULL,subject TEXT NOT NULL,
@@ -183,6 +179,7 @@ function requestWorkerBudget(signal: AbortSignal) {
 /** Production entrypoints install the DB guard; isolated protocol tests need no DB. */
 export async function acquireProviderBudget(signal: AbortSignal) {
   signal.throwIfAborted();
+  if (resourceLimits().dailyProviderCalls === 0) return;
   const guard = providerBudget.getStore();
   if (guard) await guard();
   else if (process.env.AI_DOCUMENT_WORKER === "1")

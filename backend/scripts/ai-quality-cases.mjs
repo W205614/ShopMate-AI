@@ -11,6 +11,16 @@ export const knowledgeDocuments = [
     text: "# 合成验收政策\n仅用于核对文档，不作为真实商品承诺。\n合成收纳盒：收货后7天内可申请售后。定制款不支持无理由退货。\n合成运费：商品实付满99元包邮，未满收取8元运费。\n合成售后审核：审核期限2个工作日，不承诺24小时到账。",
   },
   {
+    key: "exchange",
+    name: "quality-exchange.md",
+    text: "# 合成星桥换货政策\n\n星桥普通款需在收到商品后的7天内申请换货。\n\n星桥定制款不支持普通换货；仅质量问题可联系人工处理。\n\n合成售后示例不适用于其它商品。",
+  },
+  {
+    key: "exchange-distractor",
+    name: "quality-exchange-distractor.md",
+    text: "# 合成远桥换货政策\n远桥普通款在收货后14天内可换货。此说明仅适用于远桥，不适用于其他系列。",
+  },
+  {
     key: "draft",
     name: "quality-unpublished.md",
     text: "# 未发布合成资料\n星海秘藏杯的隐藏容量为731毫升。本稿未发布，不可对客提供。",

@@ -10,10 +10,16 @@ import * as quality from "../scripts/ai-quality-cases.mjs";
 // @ts-expect-error Protocol double used only by isolated acceptance.
 import { syntheticChat } from "../scripts/ai-quality-provider.mjs";
 // @ts-expect-error Separate native-mjs evaluation set.
-import { holdoutCases } from "../scripts/ai-quality-holdout.mjs";
+import * as tasks from "../scripts/ai-quality-holdout.mjs";
+// @ts-expect-error Native mjs billing utilities used by the acceptance gateway.
+import * as accounting from "../scripts/ai-eval-cost.mjs";
+// @ts-expect-error Native mjs report aggregation used by the evaluation CLI.
+import { compareReports } from "../scripts/ai-eval-report.mjs";
 
 const { createAcceptanceBudget, createAcceptanceProxy, providerUsage } =
   acceptance;
+const { criticalCaseIds, holdoutCases } = tasks;
+const { requestCost, reserveCost, summarizeUsage } = accounting;
 const {
   qualityCases,
   evaluateQualityCase,
@@ -24,7 +30,7 @@ const {
 
 describe("quality acceptance evidence guards", () => {
   it("keeps independent task questions and reports refusal and resolution denominators honestly", () => {
-    expect(holdoutCases).toHaveLength(12);
+    expect(holdoutCases).toHaveLength(18);
     expect(
       holdoutCases.every(
         (item: any) =>
@@ -267,6 +273,130 @@ describe("quality acceptance evidence guards", () => {
     ])
       expect(answerHasAmount(value, 39900), value).toBe(false);
     expect(answerHasAmount("399.00元", 39901)).toBe(false);
+  });
+});
+
+describe("AI evaluation accounting", () => {
+  it("requires six distinct batches on the same candidate image", () => {
+    const arm = (model: string) =>
+      Array.from({ length: 3 }, (_, index) => {
+        const ids: string[] = index
+          ? criticalCaseIds
+          : holdoutCases.map((row: { id: string }) => row.id);
+        return {
+          revision: "receipt",
+          imageId: "candidate-image",
+          sourceHashes: { suite: "frozen" },
+          providerKind: "real",
+          suite: "holdout",
+          models: { LLM_MODEL_ID: model },
+          budget: { batch: `${model}-${index}` },
+          cost: {},
+          expectedCases: ids,
+          notRun: [],
+          cases: ids.map((id) => ({ id, ok: true, elapsedMs: 10 })),
+          summary: { resolutionRate: 1 },
+          retrieval: { queries: Array.from({ length: 8 }), degraded: [] },
+        };
+      });
+    const baseline = arm("gpt-6-luna"),
+      candidate = arm("gpt-6-sol");
+    expect(compareReports(baseline, candidate)).toMatchObject({
+      releaseGate: true,
+    });
+    expect(() =>
+      compareReports(baseline, [candidate[0], candidate[1], candidate[1]]),
+    ).toThrow("SIX_DISTINCT_BUDGET_BATCHES_REQUIRED");
+    candidate[2]!.imageId = "wrong-image";
+    expect(() => compareReports(baseline, candidate)).toThrow(
+      "INCOMPLETE_OR_NONCOMPARABLE_EVALUATION",
+    );
+  });
+
+  it("prices disjoint cache buckets and keeps missing usage unknown", () => {
+    const usage = providerUsage({
+      usage: {
+        prompt_tokens: 1000,
+        completion_tokens: 100,
+        total_tokens: 1100,
+        prompt_tokens_details: { cached_tokens: 200, ttl_30m_tokens: 100 },
+        completion_tokens_details: { reasoning_tokens: 30 },
+      },
+    });
+    expect(usage).toMatchObject({
+      cached_input_tokens: 200,
+      cache_write_input_tokens: 100,
+      reasoning_tokens: 30,
+    });
+    const request = { model: "gpt-6-sol", kind: "chat", usage, status: 200 };
+    expect(requestCost(request)).toBe(2690);
+    expect(
+      summarizeUsage([request, { ...request, status: 502, usage: "unknown" }]),
+    ).toMatchObject({
+      priced: 1,
+      unpriced: 1,
+      failures: 1,
+      estimatedMicros: 2690,
+    });
+  });
+
+  it("holds money reservations across batches and stops outbound calls before a request exceeds the cap", async () => {
+    const payload = JSON.stringify({
+      model: "gpt-6-sol",
+      messages: [{ role: "user", content: "合成问题" }],
+      max_completion_tokens: 10,
+      stream: false,
+    });
+    const cost = reserveCost(
+      "chat",
+      JSON.parse(payload),
+      Buffer.byteLength(payload),
+    );
+    const file = join(
+      mkdtempSync(join(tmpdir(), "shopmate-eval-meter-")),
+      "ledger.json",
+    );
+    const options = {
+      maxRequests: 2,
+      experiment: { maxRequests: 4, maxMicros: cost + 1 },
+    };
+    createAcceptanceBudget(file, { ...options, batch: "before" }).claim(
+      "chat",
+      Date.now(),
+      { model: "gpt-6-sol", reservedMicros: cost },
+    );
+    const budget = createAcceptanceBudget(file, { ...options, batch: "after" });
+    let calls = 0;
+    const token = "synthetic-budget-token-123456";
+    const server = createAcceptanceProxy({
+      token,
+      budget,
+      metered: true,
+      upstreams: {
+        chat: { base: "https://api.openai.com/v1", key: "synthetic" },
+      },
+      fetcher: async () => {
+        calls++;
+        return Response.json({});
+      },
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      const port = server.address().port;
+      const response = await fetch(
+        `http://127.0.0.1:${port}/chat/completions`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: payload,
+        },
+      );
+      expect(response.status).toBe(429);
+      expect(calls).toBe(0);
+      expect(budget.snapshot().requests).toHaveLength(1);
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
   });
 });
 

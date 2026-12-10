@@ -10,6 +10,9 @@ import {
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { priceBook, providerUsage, reserveCost } from "./ai-eval-cost.mjs";
+
+export { providerUsage };
 
 export function createAcceptanceBudget(file, options = {}) {
   const maxRequests = Math.min(100, options.maxRequests ?? 100);
@@ -17,11 +20,21 @@ export function createAcceptanceBudget(file, options = {}) {
     20 * 60_000,
     options.maxDurationMs ?? 20 * 60_000,
   );
+  const experiment = options.experiment;
+  const batch = options.batch;
   if (
     !Number.isSafeInteger(maxRequests) ||
     maxRequests < 1 ||
     !Number.isSafeInteger(maxDurationMs) ||
-    maxDurationMs < 1
+    maxDurationMs < 1 ||
+    (experiment &&
+      (!/^[a-zA-Z0-9_-]{1,80}$/.test(batch ?? "") ||
+        !Number.isSafeInteger(experiment.maxRequests) ||
+        experiment.maxRequests < 1 ||
+        experiment.maxRequests > 400 ||
+        !Number.isSafeInteger(experiment.maxMicros) ||
+        experiment.maxMicros < 1 ||
+        experiment.maxMicros > 10_000_000))
   )
     throw Error("INVALID_ACCEPTANCE_BUDGET");
   let ledger = existsSync(file)
@@ -33,12 +46,22 @@ export function createAcceptanceBudget(file, options = {}) {
         maxRequests,
         maxDurationMs,
         requests: [],
+        ...(experiment ? { experiment, batches: {} } : {}),
       };
   if (
     ledger.version !== 1 ||
     !Array.isArray(ledger.requests) ||
     ledger.maxRequests !== maxRequests ||
     ledger.maxDurationMs !== maxDurationMs ||
+    JSON.stringify(ledger.experiment) !== JSON.stringify(experiment) ||
+    (experiment &&
+      (!ledger.batches ||
+        typeof ledger.batches !== "object" ||
+        ledger.requests.some(
+          (entry) =>
+            !Number.isSafeInteger(entry.reservedMicros) ||
+            entry.reservedMicros < 0,
+        ))) ||
     (ledger.startedAt !== null &&
       (!Number.isFinite(ledger.startedAt) ||
         ledger.deadline !== ledger.startedAt + maxDurationMs))
@@ -50,16 +73,40 @@ export function createAcceptanceBudget(file, options = {}) {
     writeFileSync(temporary, JSON.stringify(ledger, null, 2), { mode: 0o600 });
     renameSync(temporary, file);
   };
+  const window = experiment
+    ? Object.hasOwn(ledger.batches, batch)
+      ? ledger.batches[batch]
+      : { startedAt: null, deadline: null }
+    : ledger;
+  if (experiment)
+    Object.defineProperty(ledger.batches, batch, {
+      value: window,
+      enumerable: true,
+      configurable: true,
+    });
   return {
-    claim(kind, now = Date.now()) {
+    claim(kind, now = Date.now(), reservation) {
+      const batchRequests = experiment
+        ? ledger.requests.filter((entry) => entry.batch === batch)
+        : ledger.requests;
       if (
-        ledger.requests.length >= maxRequests ||
-        (ledger.deadline !== null && now >= ledger.deadline)
+        batchRequests.length >= maxRequests ||
+        (window.deadline !== null && now >= window.deadline) ||
+        (experiment &&
+          (ledger.requests.length >= experiment.maxRequests ||
+            !Number.isSafeInteger(reservation?.reservedMicros) ||
+            reservation.reservedMicros < 0 ||
+            ledger.requests.reduce(
+              (sum, entry) => sum + entry.reservedMicros,
+              0,
+            ) +
+              reservation.reservedMicros >
+              experiment.maxMicros))
       )
         throw Error("ACCEPTANCE_BUDGET_EXHAUSTED");
-      if (ledger.startedAt === null) {
-        ledger.startedAt = now;
-        ledger.deadline = now + maxDurationMs;
+      if (window.startedAt === null) {
+        window.startedAt = now;
+        window.deadline = now + maxDurationMs;
       }
       const entry = {
         id: randomUUID(),
@@ -67,6 +114,7 @@ export function createAcceptanceBudget(file, options = {}) {
         startedAt: now,
         status: "incomplete",
         usage: "unknown",
+        ...(experiment ? { batch, ...reservation } : {}),
       };
       ledger.requests.push(entry);
       // Reserve durably BEFORE any network call, including requests that later fail or crash.
@@ -80,7 +128,12 @@ export function createAcceptanceBudget(file, options = {}) {
       save();
     },
     snapshot() {
-      return structuredClone(ledger);
+      return structuredClone({
+        ...ledger,
+        batch,
+        startedAt: window.startedAt,
+        deadline: window.deadline,
+      });
     },
   };
 }
@@ -97,20 +150,11 @@ function endpoint(base, path) {
   return url;
 }
 
-export function providerUsage(data) {
-  const entries = Object.entries(data?.usage ?? {}).filter(
-    ([key, value]) =>
-      ["prompt_tokens", "completion_tokens", "total_tokens"].includes(key) &&
-      Number.isSafeInteger(value) &&
-      value >= 0,
-  );
-  return entries.length ? Object.fromEntries(entries) : "unknown";
-}
-
 export function createAcceptanceProxy({
   token,
   budget,
   upstreams,
+  metered = false,
   fetcher = fetch,
 }) {
   if (typeof token !== "string" || token.length < 24)
@@ -160,8 +204,19 @@ export function createAcceptanceProxy({
         chunks.push(chunk);
       }
       const body = Buffer.concat(chunks);
-      JSON.parse(body.toString("utf8"));
-      id = budget.claim(kind);
+      const payload = JSON.parse(body.toString("utf8"));
+      let reservation;
+      if (metered) {
+        const requiredHost =
+          kind === "rerank" ? "api.siliconflow.cn" : "api.openai.com";
+        if (url.hostname !== requiredHost || url.port)
+          throw Error("ACCEPTANCE_UNPRICED_UPSTREAM");
+        reservation = {
+          model: payload.model,
+          reservedMicros: reserveCost(kind, payload, length),
+        };
+      }
+      id = budget.claim(kind, Date.now(), reservation);
       const remaining = Math.max(1, budget.snapshot().deadline - Date.now());
       const upstream = await fetcher(url, {
         method: "POST",
@@ -189,8 +244,12 @@ export function createAcceptanceProxy({
       }
       const responseBody = Buffer.concat(parts);
       let usage = "unknown";
+      let reportedModel;
       try {
-        usage = providerUsage(JSON.parse(responseBody.toString("utf8")));
+        const data = JSON.parse(responseBody.toString("utf8"));
+        usage = providerUsage(data);
+        if (/^[a-zA-Z0-9_-]{1,100}$/.test(data?.model ?? ""))
+          reportedModel = data.model;
       } catch {
         /* Preserve invalid JSON for the application's fault handling. */
       }
@@ -198,6 +257,7 @@ export function createAcceptanceProxy({
         status: upstream.status,
         durationMs: Date.now() - started,
         usage,
+        ...(reportedModel ? { reportedModel } : {}),
       });
       // Provider error bodies can echo secrets; only successful payloads enter the isolated API.
       res
@@ -242,10 +302,23 @@ if (
     maxRequests > 100
   )
     throw Error("INVALID_ACCEPTANCE_BUDGET");
-  const budget = createAcceptanceBudget(file, { maxRequests });
+  const batch = process.env.AI_ACCEPTANCE_LEDGER_BATCH;
+  if (!batch) throw Error("ACCEPTANCE_EXPERIMENT_BATCH_REQUIRED");
+  const budget = createAcceptanceBudget(file, {
+    maxRequests,
+    batch,
+    experiment: {
+      maxRequests: Number(
+        process.env.AI_ACCEPTANCE_EXPERIMENT_REQUESTS ?? "400",
+      ),
+      maxMicros: Number(process.env.AI_ACCEPTANCE_MAX_MICROS ?? "10000000"),
+      priceBook: priceBook.verifiedAt,
+    },
+  });
   const server = createAcceptanceProxy({
     token: process.env.AI_ACCEPTANCE_PROXY_TOKEN,
     budget,
+    metered: true,
     upstreams: {
       chat: { base: process.env.LLM_BASE_URL, key: process.env.LLM_API_KEY },
       embedding: {

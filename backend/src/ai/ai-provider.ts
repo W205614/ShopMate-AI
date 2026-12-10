@@ -1,5 +1,6 @@
 import { acquireProviderBudget } from "./ai-budget";
 import { integerSetting } from "../config";
+import { normalizeProviderUsage, type ProviderUsage } from "./ai-usage";
 /** Provider errors deliberately exclude HTTP bodies, URLs and credentials. */
 export class ProviderError extends Error {
   constructor(
@@ -58,13 +59,18 @@ export function aiConfig() {
   };
 }
 
-async function post(
+async function post<T extends { model: string }>(
   base: string | undefined,
   key: string | undefined,
   path: string,
-  body: unknown,
+  body: T,
   signal?: AbortSignal,
   timeoutMs = aiConfig().timeoutMs,
+  kind = path === "embeddings"
+    ? "embedding"
+    : path === "rerank"
+      ? "rerank"
+      : "chat",
 ) {
   if (!base || !key) throw new ProviderError("PROVIDER_NOT_CONFIGURED");
   let endpoint: URL;
@@ -103,6 +109,10 @@ async function post(
       throw new ProviderError((error as { code: string }).code, 503);
     throw error;
   }
+  const started = Date.now();
+  let usage: ProviderUsage | undefined;
+  let status: number | undefined;
+  let errorCode: string | undefined;
   try {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -114,6 +124,7 @@ async function post(
       signal: combined,
       redirect: "error",
     });
+    status = response.status;
     if (!response.ok) {
       await response.body?.cancel();
       throw new ProviderError(
@@ -140,17 +151,37 @@ async function post(
       const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
         throw new Error();
+      usage = normalizeProviderUsage(parsed);
       return parsed as Record<string, unknown>;
     } catch {
       throw new ProviderError("PROVIDER_INVALID_JSON");
     }
   } catch (error) {
-    if (error instanceof ProviderError) throw error;
-    if (combined.aborted)
-      throw new ProviderError(
-        signal?.aborted ? "PROVIDER_CANCELLED" : "PROVIDER_TIMEOUT",
-      );
-    throw new ProviderError("PROVIDER_NETWORK_ERROR");
+    const failure =
+      error instanceof ProviderError
+        ? error
+        : new ProviderError(
+            combined.aborted
+              ? signal?.aborted
+                ? "PROVIDER_CANCELLED"
+                : "PROVIDER_TIMEOUT"
+              : "PROVIDER_NETWORK_ERROR",
+          );
+    errorCode = failure.code;
+    throw failure;
+  } finally {
+    console.info(
+      JSON.stringify({
+        event: "ai_provider_request",
+        at: new Date(started).toISOString(),
+        kind,
+        model: body.model,
+        status,
+        errorCode,
+        durationMs: Date.now() - started,
+        usage: usage ?? "unknown",
+      }),
+    );
   }
 }
 
@@ -162,11 +193,7 @@ export interface AssistantMessage {
     type: "function";
     function: { name: string; arguments: string };
   }[];
-  usage?: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    total_tokens?: number;
-  };
+  usage?: ProviderUsage;
 }
 
 export async function chat(
@@ -174,6 +201,7 @@ export async function chat(
   tools?: unknown[],
   signal?: AbortSignal,
   toolChoice: "auto" | "none" = "auto",
+  kind = "chat",
 ): Promise<AssistantMessage> {
   const config = aiConfig();
   const data = await post(
@@ -190,7 +218,7 @@ export async function chat(
             response_format: { type: "json_object" },
           }
         : {}),
-      ...(config.model === "gpt-6-luna"
+      ...(["gpt-6-luna", "gpt-6-sol"].includes(config.model)
         ? { reasoning_effort: "none", max_completion_tokens: 4096 }
         : {
             max_tokens: 4096,
@@ -202,6 +230,8 @@ export async function chat(
       stream: false,
     },
     signal,
+    config.timeoutMs,
+    kind,
   );
   const choices = data.choices as
     { message?: AssistantMessage; finish_reason?: string }[] | undefined;
@@ -228,24 +258,11 @@ export async function chat(
       ))
   )
     throw new ProviderError("PROVIDER_INVALID_TOOLS");
-  const rawUsage = data.usage as Record<string, unknown> | undefined;
-  const usage: AssistantMessage["usage"] = {};
-  for (const k of [
-    "prompt_tokens",
-    "completion_tokens",
-    "total_tokens",
-  ] as const)
-    if (
-      rawUsage &&
-      Number.isSafeInteger(rawUsage[k]) &&
-      Number(rawUsage[k]) >= 0
-    )
-      usage[k] = Number(rawUsage[k]);
   return {
     role: "assistant",
     content: message.content,
     ...(message.tool_calls ? { tool_calls: message.tool_calls } : {}),
-    usage,
+    usage: normalizeProviderUsage(data),
   };
 }
 
@@ -370,6 +387,8 @@ export async function vision(
     ],
     undefined,
     signal,
+    "auto",
+    "vision",
   );
   if (!answer.content?.trim() || answer.tool_calls?.length)
     throw new ProviderError("VISION_EMPTY_RESULT");

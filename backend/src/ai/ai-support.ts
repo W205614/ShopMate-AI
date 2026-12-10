@@ -977,9 +977,13 @@ async function processBudgetedSupportRun(
     const msgIndex = c.messages.findIndex((m) => m.id === run.message_id);
     requireThat(msgIndex >= 0, "消息不存在");
     const question = c.messages[msgIndex]!.text.normalize("NFKC");
-    const destination = question.match(
-      /(?:寄到|送到|发到|配送到|收货地是|收货地址在)\s*([\p{Script=Han}]{2,30})/u,
-    )?.[1];
+    const destination =
+      question.match(
+        /(?:寄到|送到|发到|配送到|收货地是|收货地址在)\s*([\p{Script=Han}]{2,30})/u,
+      )?.[1] ??
+      question.match(
+        /(?:^|[，。；\s])([\p{Script=Han}]{2,8}(?:省|自治区|市))\s*收货/u,
+      )?.[1];
     if (destination) {
       const province = addressProvince({ region: destination });
       if (deliveryProvinces.some((entry) => entry === province))

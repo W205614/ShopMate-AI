@@ -112,9 +112,11 @@ export function syntheticChat(messages) {
         },
       );
     if (name === "search_knowledge") {
-      const sourceName = /云杉|晴岚|碧泉/.test(question)
-        ? "quality-care.md"
-        : "quality-policy.md";
+      const sourceName = /星桥/.test(question)
+        ? "quality-exchange.md"
+        : /云杉|晴岚|碧泉/.test(question)
+          ? "quality-care.md"
+          : "quality-policy.md";
       const sources = (response.sources ?? []).filter(
         (s) => s.title === sourceName,
       );
@@ -123,11 +125,13 @@ export function syntheticChat(messages) {
             citations: sources.map((s) => s.id),
             presentation: {
               sourceQuotes: sources.flatMap((source) => {
-                const relevant = /定制/.test(question)
-                  ? /定制/
-                  : /审核|到账/.test(question)
-                    ? /审核|到账/
-                    : undefined;
+                const relevant = /星桥/.test(question)
+                  ? /星桥普通款|星桥定制款/
+                  : /定制/.test(question)
+                    ? /定制/
+                    : /审核|到账/.test(question)
+                      ? /审核|到账/
+                      : undefined;
                 return (
                   relevant
                     ? source.text
@@ -149,12 +153,21 @@ export function syntheticChat(messages) {
           completed: "已收货",
           cancelled: "已取消",
         }[response.status] ?? response.status;
+      if (response.parcels?.length > 1)
+        return final(
+          `发出了${response.parcels.length}个包裹，其中${response.parcels.filter((parcel) => parcel.receivedAt).length}个已确认收货。`,
+          { orderId: response.id },
+        );
       return final(
         `订单${response.id}：${status}；应付${response.total / 100}元；创建时间${response.createdAtDisplay}。模拟物流尚未发货，无签收记录。${response.afterSales?.length ? "售后申请待审核。" : ""}`,
         { orderId: response.id },
       );
     }
-    if (name === "search_products")
+    if (name === "search_products") {
+      if (!response.length)
+        return final("没有找到符合预算且可配送的规格。", {
+          replyKind: "handoff",
+        });
       return final(
         response.map((p) => `${p.name}，${p.skus[0].price / 100}元`).join("；"),
         {
@@ -165,6 +178,7 @@ export function syntheticChat(messages) {
           },
         },
       );
+    }
     if (name === "product_details")
       return final(
         `${response.name}，材质${response.material}；${response.skus.map((s) => `规格${s.id}价格${s.price / 100}元，可售库存${s.availableStock}件`).join("；")}`,
@@ -176,6 +190,13 @@ export function syntheticChat(messages) {
         },
       );
   }
+  if (/验收保温杯/.test(question)) {
+    const yuan = Number(question.match(/预算(\d+)元/)?.[1]);
+    return tool("search_products", {
+      query: "验收保温杯",
+      maxPrice: yuan * 100,
+    });
+  }
   if (/生成确认卡片/.test(question)) {
     if (/加入购物车/.test(question))
       return tool("propose_action", {
@@ -186,7 +207,7 @@ export function syntheticChat(messages) {
       });
     if (/取消/.test(question))
       return tool("propose_action", { kind: "cancelOrder", orderId });
-    if (/申请售后/.test(question))
+    if (/申请售后|退\d+件/.test(question))
       return tool("propose_action", {
         kind: "requestAfterSale",
         orderId,
@@ -200,11 +221,11 @@ export function syntheticChat(messages) {
         ],
       });
   }
+  if (orderId) return tool("order_details", { orderId });
   if (/合成|云杉|晴岚|碧泉/.test(question))
     return tool("search_knowledge", { query: question });
   if (/预算100/.test(question))
     return tool("search_products", { query: "收纳", maxPrice: 10000 });
-  if (orderId) return tool("order_details", { orderId });
   if (productId) return tool("product_details", { productId });
   return final("请提供具体商品、规格或订单，以便查询。");
 }

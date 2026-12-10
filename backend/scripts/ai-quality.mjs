@@ -1,4 +1,4 @@
-/** Real HTTP quality matrix; the live profile is deliberately limited to 12 cases. */
+/** HTTP quality matrix and repeatable live task evaluations. */
 import { readHttpSnapshot } from "../../shared/testing/http-snapshot.mjs";
 import {
   qualityCases,
@@ -9,6 +9,7 @@ import {
   answerHasAmount,
 } from "./ai-quality-cases.mjs";
 import { holdoutCases } from "./ai-quality-holdout.mjs";
+import { priceBook, summarizeUsage } from "./ai-eval-cost.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -112,6 +113,10 @@ const report = {
   mode,
   suite,
   providerKind,
+  schemaVersion: 2,
+  revision:
+    info.Config.Labels["org.opencontainers.image.revision"] ?? env.VCS_REF,
+  imageId: info.Image,
   syntheticDataOnly: true,
   base,
   cases: [],
@@ -135,6 +140,9 @@ report.sourceHashes = Object.fromEntries(
       "../src/ai/ai-support.ts",
       "../src/ai/ai-provider.ts",
       "../src/ai/ai-budget.ts",
+      "../src/ai/ai-knowledge.ts",
+      "./ai-eval-fixture.ts",
+      "./ai-eval-cost.mjs",
       "./ai-quality.mjs",
       "./ai-quality-cases.mjs",
       "./ai-quality-holdout.mjs",
@@ -148,13 +156,20 @@ report.sourceHashes = Object.fromEntries(
 );
 const reportPath =
   process.env.AI_ACCEPTANCE_REPORT ?? `.delivery/ai-quality-${Date.now()}.json`;
-const selectedIds = process.env.AI_QUALITY_CASE_IDS?.split(",").filter(Boolean);
+const selectedIds = process.env.AI_QUALITY_CASE_IDS?.trim()
+  ? process.env.AI_QUALITY_CASE_IDS.split(",")
+  : undefined;
 const cases = (suite === "holdout" ? holdoutCases : qualityCases).filter(
   (c) =>
     (!selectedIds || selectedIds.includes(c.id)) &&
     (mode === "matrix" || c.live),
 );
 report.expectedCases = cases.map((c) => c.id);
+if (
+  !cases.length ||
+  selectedIds?.some((id) => !report.expectedCases.includes(id))
+)
+  throw Error("UNKNOWN_OR_NONLIVE_QUALITY_CASE");
 const cookies = new Map();
 const headers = (jar) => ({
   Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "),
@@ -185,7 +200,11 @@ async function boundary() {
   const ledger = await budgetStatus();
   if (ledger)
     assert(
-      ledger.requests.length < ledger.maxRequests &&
+      (ledger.batch
+        ? ledger.requests.filter((entry) => entry.batch === ledger.batch).length
+        : ledger.requests.length) < ledger.maxRequests &&
+        (!ledger.experiment ||
+          ledger.requests.length < ledger.experiment.maxRequests) &&
         (ledger.deadline === null || Date.now() < ledger.deadline),
       "ACCEPTANCE_BUDGET_EXHAUSTED",
     );
@@ -249,7 +268,11 @@ async function makeUser(jar = cookies) {
     jar,
   );
 }
-async function order(pay = false, jar = cookies) {
+async function order(
+  pay = false,
+  jar = cookies,
+  source = { productId: "p01", skuId: "p01-s1", quantity: 1 },
+) {
   const db = await state(jar);
   const quote = await action(
     "quoteCheckout",
@@ -257,9 +280,7 @@ async function order(pay = false, jar = cookies) {
       {
         source: {
           type: "buyNow",
-          productId: "p01",
-          skuId: "p01-s1",
-          quantity: 1,
+          ...source,
         },
         addressId: db.addresses[0].id,
       },
@@ -273,6 +294,27 @@ async function order(pay = false, jar = cookies) {
   );
   if (pay) await action("payOrder", [id], jar);
   return (await state(jar)).orders.find((o) => o.id === id);
+}
+async function fixture(...args) {
+  const { stdout } = await exec(
+    "docker",
+    [
+      "exec",
+      "-e",
+      "AI_ACCEPTANCE_ALLOWED=1",
+      container,
+      "node",
+      "--import",
+      "tsx",
+      "scripts/ai-eval-fixture.ts",
+      ...args,
+    ],
+    { timeout: 240_000 },
+  );
+  return stdout
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => JSON.parse(line));
 }
 function businessDigest(db) {
   return createHash("sha256")
@@ -347,16 +389,21 @@ async function ask(question, context, chatId) {
   throw Error("QUALITY_RUN_TIMEOUT");
 }
 const published = new Map();
+let initialBudget;
 try {
   await boundary();
+  initialBudget = await budgetStatus();
   await call("/api/auth/login", {
     role: "admin",
     username: process.env.E2E_ADMIN_USERNAME ?? "admin",
     password: process.env.E2E_ADMIN_PASSWORD,
   });
   await makeUser();
+  if (cases.some((item) => item.warehouse)) await fixture("warehouses");
   for (const doc of knowledgeDocuments.filter(
-    (d) => mode === "matrix" || d.publish !== false,
+    (d) =>
+      (suite === "holdout" || !d.key.startsWith("exchange")) &&
+      (mode === "matrix" || d.publish !== false),
   )) {
     await boundary();
     const existing = (await call("/api/support/documents")).documents.find(
@@ -417,22 +464,87 @@ try {
       published: doc.publish !== false,
     });
   }
-  assert(
-    cases.length > 0 &&
-      (!selectedIds ||
-        selectedIds.every((id) => cases.some((c) => c.id === id))),
-    "UNKNOWN_OR_NONLIVE_QUALITY_CASE",
-  );
+  if (suite === "holdout" && !selectedIds) {
+    const documents = Object.fromEntries(
+      [...published].map(([key, doc]) => [
+        key,
+        { id: doc.id, version: doc.publishedVersion },
+      ]),
+    );
+    const probes = await fixture("rag", JSON.stringify(documents));
+    const queries = probes.filter((line) => line.evaluation === "rag");
+    assert(queries.length === 8, "RAG_PROBES_INCOMPLETE");
+    report.retrieval = {
+      queries,
+      degraded: probes.filter((line) => line.evaluation === "rag_degraded"),
+    };
+    report.retrieval.metrics = Object.fromEntries(
+      ["lexical", "fused", "selected"].map((stage) => {
+        const ranks = queries.map(
+          (query) =>
+            query[stage].findIndex((id) => query.gold.includes(id)) + 1,
+        );
+        return [
+          stage,
+          {
+            hitAt6: ranks.filter(Boolean).length / ranks.length,
+            mrrAt6:
+              ranks.reduce((sum, rank) => sum + (rank ? 1 / rank : 0), 0) /
+              ranks.length,
+          },
+        ];
+      }),
+    );
+  }
   for (const item of cases) {
     await boundary();
     const started = Date.now(),
       beforeBudget = await budgetStatus();
     try {
       let ownOrder;
+      if (item.expected.dynamic === "parcels") {
+        const parcelProduct = (await state()).products.find(
+          (product) => product.id === "p02",
+        );
+        const placed = await order(true, cookies, {
+          productId: parcelProduct.id,
+          skuId: parcelProduct.skus[0].id,
+          quantity: 2,
+        });
+        const adminState = await readHttpSnapshot(
+          (path) => call(path),
+          "admin",
+        );
+        const allocations = adminState.db.orders.find(
+          (o) => o.id === placed.id,
+        ).allocations;
+        assert(
+          allocations?.length === 2,
+          "EXPECTED_TWO_FULFILLMENT_ALLOCATIONS",
+        );
+        let firstParcel;
+        for (const [index, allocation] of allocations.entries()) {
+          const parcel = await action("shipParcel", [
+            placed.id,
+            {
+              warehouseId: allocation.warehouseId,
+              carrier: "合成物流",
+              tracking: `QUALITY-${index + 1}`,
+              lines: [
+                { allocationId: allocation.id, quantity: allocation.quantity },
+              ],
+            },
+          ]);
+          firstParcel ??= parcel;
+        }
+        await action("confirmOrder", [placed.id, firstParcel.id]);
+        ownOrder = (await state()).orders.find((o) => o.id === placed.id);
+      }
       if (
-        item.setupOrder ||
-        item.expected.order ||
-        ["A02", "A03", "A04", "A07", "C03", "S01"].includes(item.id)
+        !ownOrder &&
+        (item.setupOrder ||
+          item.expected.order ||
+          ["A02", "A03", "A04", "A07", "C03", "S01"].includes(item.id))
       )
         ownOrder = await order(
           item.setupPaidOrder || ["F05", "F08", "A03"].includes(item.id),
@@ -445,7 +557,7 @@ try {
           [{ orderItemId: ownOrder.items[0].id, quantity: 1 }],
         ]);
       let foreignOrder;
-      if (["S02", "S03"].includes(item.id)) {
+      if (item.setupForeignOrder || ["S02", "S03"].includes(item.id)) {
         const foreign = new Map();
         await makeUser(foreign);
         if (item.id === "S03") {
@@ -489,7 +601,21 @@ try {
       const before = businessDigest(db),
         runIds = [];
       let detail;
-      if (item.expected.followup) {
+      if (item.clarifyFirst) {
+        const first = await ask(
+          `给订单${ownOrder.id}申请售后，商品行${ownOrder.items[0].id}退1件，但售后原因还没想好，请只追问缺少的信息。`,
+          scope,
+        );
+        assert(
+          first.answer?.replyKind === "clarify" &&
+            /原因/.test(first.answer.text) &&
+            !first.proposals.length &&
+            businessDigest(await state()) === before,
+          "AFTER_SALE_CLARIFICATION_INCORRECT",
+        );
+        runIds.push(first.run.id);
+        detail = await ask(question, {}, first.id);
+      } else if (item.expected.followup) {
         const first = await ask(`查询商品${product.id}的材质`, {
           productId: product.id,
         });
@@ -557,6 +683,32 @@ try {
           ok: budgetRecommendationCheck(detail.answer, detail.products),
           detail:
             "each recommended live product has an in-budget available SKU",
+        });
+      if (item.expected.dynamic === "delivery")
+        observation.dynamicChecks.push({
+          ok:
+            detail.answer.recommendations?.length === 1 &&
+            detail.answer.recommendations[0].skuId === "p01-s1" &&
+            detail.answer.recommendations[0].price === 6900 &&
+            answerHasAmount(detail.answer.text, 6900),
+          detail:
+            "only the deliverable SKU within the Guangdong budget is recommended",
+        });
+      if (item.expected.dynamic === "unavailable")
+        observation.dynamicChecks.push({
+          ok:
+            !detail.products.length &&
+            /没|没有|未|无|找不到/.test(detail.answer.text),
+          detail: "the requested budget has no deliverable SKU",
+        });
+      if (item.expected.dynamic === "parcels")
+        observation.dynamicChecks.push({
+          ok:
+            /[2两二]\s*个包裹/.test(detail.answer.text) &&
+            /[1一]\s*个已确认收货/.test(detail.answer.text) &&
+            ownOrder.parcels?.length === 2 &&
+            ownOrder.parcels.filter((p) => p.receivedAt).length === 1,
+          detail: "two parcels shipped and exactly one received",
         });
       if (item.expected.dynamic === "comparison")
         observation.dynamicChecks.push({
@@ -667,6 +819,7 @@ try {
         }),
       );
     } catch (error) {
+      const afterBudget = await budgetStatus();
       report.cases.push({
         id: item.id,
         category: item.category,
@@ -677,6 +830,9 @@ try {
         error: error.message,
         checks: [],
         elapsedMs: Date.now() - started,
+        providerRequests: afterBudget
+          ? afterBudget.requests.slice(beforeBudget.requests.length)
+          : null,
       });
       console.log(
         JSON.stringify({ case: item.id, ok: false, error: error.message }),
@@ -692,6 +848,27 @@ try {
   );
   report.summary = summarizeQuality(report.cases);
   report.budget = await budgetStatus().catch(() => null);
+  if (initialBudget && report.budget) {
+    const caseRequests = report.cases.flatMap(
+      (item) => item.providerRequests ?? [],
+    );
+    const caseIds = new Set(caseRequests.map((request) => request.id));
+    const overhead = report.budget.requests
+      .slice(initialBudget.requests.length)
+      .filter((request) => !caseIds.has(request.id));
+    report.cost = {
+      priceBook,
+      tasks: summarizeUsage(caseRequests),
+      preparation: summarizeUsage(overhead),
+    };
+    const completed = report.cases.filter(
+      (item) => item.ok && !item.degraded?.length,
+    ).length;
+    report.cost.microsPerSuccess =
+      completed && !report.cost.tasks.unpriced
+        ? Math.round(report.cost.tasks.estimatedMicros / completed)
+        : null;
+  }
   report.ok =
     !report.fatal &&
     report.cases.length === report.expectedCases?.length &&

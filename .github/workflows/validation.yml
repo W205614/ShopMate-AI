@@ -219,13 +219,22 @@ jobs:
           AI_QUALITY_MODE: matrix
           AI_ACCEPTANCE_REPORT: .delivery/ai-quality-matrix-ci.json
         run: node backend/scripts/ai-quality.mjs
-      - name: Verify independent AI task questions
+      - name: Start a fresh deployment for the AI task questions
         working-directory: .
         env:
-          PLAYWRIGHT_BASE_URL: http://127.0.0.1:18104
+          ADMIN_PASSWORD: CIContainer123!
+          APP_PORT: "18108"
+          APP_ORIGINS: http://127.0.0.1:18108
+          VCS_REF: ${{ github.sha }}
+          ACCEPTANCE_LEGACY_COMMANDS: "false"
+        run: docker compose -p shopmate-quality-holdout-ci -f compose.yaml -f deploy/compose.acceptance.yaml -f deploy/compose.quality.yaml up -d --no-build --wait
+      - name: Verify 18 independent AI task questions
+        working-directory: .
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:18108
           E2E_ADMIN_PASSWORD: CIContainer123!
           AI_ACCEPTANCE_ALLOWED: "1"
-          AI_ACCEPTANCE_CONTAINER: shopmate-quality-ci-api-1
+          AI_ACCEPTANCE_CONTAINER: shopmate-quality-holdout-ci-api-1
           AI_QUALITY_MODE: matrix
           AI_QUALITY_SUITE: holdout
           AI_ACCEPTANCE_REPORT: .delivery/ai-quality-holdout-ci.json

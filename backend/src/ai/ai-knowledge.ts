@@ -730,6 +730,12 @@ export async function retrieveKnowledge(
   sql: DatabaseSync,
   query: string,
   signal?: AbortSignal,
+  observeRanking?: (ranks: {
+    lexical: string[];
+    fused: string[];
+    selected: string[];
+    rerankMs: number | null;
+  }) => void,
 ): Promise<{ sources: KnowledgeSource[]; degraded: string[] }> {
   syncFaqIndex(sql);
   const activeFaqs = faqs(sql),
@@ -886,7 +892,9 @@ export async function retrieveKnowledge(
   }
   const candidates = fused.filter((id) => sourceMap.has(id));
   let selected = candidates.slice(0, 6);
+  let rerankMs: number | null = null;
   if (candidates.length) {
+    const started = Date.now();
     try {
       selected = (
         await withProviderBudget(sql, () =>
@@ -904,15 +912,21 @@ export async function retrieveKnowledge(
       if ((error as { code?: string }).code === "AI_PROVIDER_BUDGET_EXHAUSTED")
         throw error;
       degraded.push("reranker_unavailable_fusion_order");
+    } finally {
+      rerankMs = Date.now() - started;
     }
   }
   // A document can be disabled while embedding/reranking is running.
-  return {
-    sources: selected
-      .map((id) => sourceMap.get(id)!)
-      .filter((source) => sourcesStillValid(sql, [source])),
-    degraded,
-  };
+  const sources = selected
+    .map((id) => sourceMap.get(id)!)
+    .filter((source) => sourcesStillValid(sql, [source]));
+  observeRanking?.({
+    lexical: uniqueLexical.slice(0, 6),
+    fused: candidates.slice(0, 6),
+    selected: sources.map((source) => source.id),
+    rerankMs,
+  });
+  return { sources, degraded };
 }
 
 export function sourcesStillValid(

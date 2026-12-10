@@ -17,14 +17,30 @@ def run(*args):
 
 def download(url, target):
     target.parent.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "ShopMate-source-bundle"}
+    headers = {"User-Agent": "ShopMate-source-bundle"}
+    location = url
+    pull_patch = re.fullmatch(
+        r"https://patch-diff\.githubusercontent\.com/raw/([\w.-]+/[\w.-]+)/pull/(\d+)\.patch",
+        url,
     )
+    if pull_patch:
+        repo, number = pull_patch.groups()
+        location = f"https://api.github.com/repos/{repo}/pulls/{number}"
+        headers["Accept"] = "application/vnd.github.v3.patch"
+    request = urllib.request.Request(location, headers=headers)
     with urllib.request.urlopen(request, timeout=120) as response:
+        if (
+            pull_patch
+            and response.headers.get_content_type() != "application/vnd.github.v3.patch"
+        ):
+            raise ValueError(f"GitHub did not return a pull request patch: {url}")
         with target.open("wb") as output:
             while chunk := response.read(1024 * 1024):
                 output.write(chunk)
-    return {"url": url, "file": target.name, "sha256": sha256(target)}
+    receipt = {"url": url, "file": target.name, "sha256": sha256(target)}
+    if location != url:
+        receipt["resolvedUrl"] = location
+    return receipt
 
 
 def sha256(path):

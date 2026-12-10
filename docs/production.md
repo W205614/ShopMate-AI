@@ -105,11 +105,11 @@ docker compose --env-file .env.production -f deploy/compose.production.yaml --pr
 5. 通过发布脚本执行维护、备份、排空、启动和运行核验；核对公网健康、登录/MFA、订单读取及当前接入状态。首轮真实渠道联调单独记录扣款、通知、退款、物流和收件结果。
 6. 检查内部监控只读访问、任务积压、备份和告警接收；真实远端副本及跨主机恢复必须另行演练。将完成项、失败、回退前提和最终运行或停止状态写入发布记录。
 
-本轮交付变更和发布核验入口见[2026-11-06 发布记录](releases/release-20261106.md)。历史结果见[文档验收导航](README.md#验收报告与证据)，漏洞报告流程见[SECURITY](../SECURITY.md)。
+当前正式版的镜像与发布核验见 [v0.2.3 发布说明](releases/release-v0.2.3.md)。历次本地和隔离验收见[文档验收导航](README.md#验收报告与证据)，漏洞报告流程见 [SECURITY](../SECURITY.md)。
 
 ## 开发验证入口
 
-为 v0.2.1 配置 HTTPS 时，先用对应源码构建本地 edge 镜像，再运行上述命令或维护发布脚本。API 和 Web 使用[同版本镜像](releases/release-v0.2.1.md#镜像与对应源码)。发布 CI 对 API、Web 和 edge 执行全严重级别原始扫描，入口构建及依赖修复见 [HTTPS 入口安全说明](security/production-edge-security.md)。
+为 v0.2.3 配置 HTTPS 时，先从 `v0.2.3` 标签源码构建本地 edge 镜像，再运行上述命令或维护发布脚本。API 和 Web 使用[同版本镜像](releases/release-v0.2.3.md#镜像与对应源码)。发布 CI 对 API、Web 和 edge 执行全严重级别原始扫描，入口构建及依赖修复见 [HTTPS 入口安全说明](security/production-edge-security.md)。
 
 账号、支付、回调、存储等确定性 HTTP／协议验证进入现有后端测试；`deploy/compose.external-acceptance.yaml` 用独立的 18125/18126/18127 端口提供 Mailpit SMTP、邮件 API 和 Adobe S3Mock。后端设置 `MAILPIT_SMTP_PORT=18125`、`MAILPIT_API_URL=http://127.0.0.1:18126`、`S3MOCK_ENDPOINT=http://127.0.0.1:18127` 后运行本地服务测试。未提供这些变量时相关用例会跳过；完成适配器验收需启动上述服务并补跑。
 

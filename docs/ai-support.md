@@ -2,7 +2,7 @@
 
 AI 功能在现有 Node.js／Express、Vue 和 SQLite 服务内运行，仍使用 API、Web 两个容器。配置示例默认 `AI_ENABLED=false`，此时会话使用 FAQ 规则和人工回复。开启后，用户消息先入库并排队，页面显示处理阶段，完成后展示整段回答、来源及确认卡片；没有逐字流式输出。
 
-本文说明实现、配置与操作方法，模型评测和部署结果见各专项验收报告。
+本文说明实现、配置与操作方法。最新模型对照与容器验收结果见 [v0.2.3 发布说明](releases/release-v0.2.3.md#评测与验收)。
 
 ## 模型配置
 
@@ -34,7 +34,7 @@ AI 功能在现有 Node.js／Express、Vue 和 SQLite 服务内运行，仍使�
 | `RERANKER_MODEL`                | `BAAI/bge-reranker-v2-m3`；显式配置优先                                              |
 | `RERANKER_TIMEOUT_SECONDS`      | `5`；独立重排请求超时，允许 1–30 s                                                   |
 
-切换到 OpenAI 时，将 `LLM_BASE_URL` 和 `EMBEDDING_BASE_URL` 设为 `https://api.openai.com/v1`，并分别填写本机 `LLM_API_KEY` 和 `EMBEDDING_API_KEY`。对话和图片转录可使用 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)：设置 `LLM_MODEL_ID=gpt-6-luna`，适配器使用 `reasoning_effort=none` 和 `max_completion_tokens=4096`，支持现有 Chat Completions 工具调用流程。DeepSeek 的 `thinking` 参数只发送给 `deepseek-*` 模型。
+切换到 OpenAI 时，将 `LLM_BASE_URL` 和 `EMBEDDING_BASE_URL` 设为 `https://api.openai.com/v1`，并分别填写本机 `LLM_API_KEY` 和 `EMBEDDING_API_KEY`。v0.2.3 的日常验收使用 `LLM_MODEL_ID=gpt-6-luna`，模型对照还覆盖 `gpt-6-sol` 的文本工具调用。两者的 Chat Completions 请求使用 `reasoning_effort=none` 和 `max_completion_tokens=4096`。如需扫描件的图片转录，请确认所配模型支持图片输入。DeepSeek 的 `thinking` 参数只发送给 `deepseek-*` 模型。
 
 Embedding 使用 [text-embedding-3-large](https://developers.openai.com/api/docs/models/text-embedding-3-large)，保留 `EMBEDDING_DIMENSION=3072`。重排仍使用独立的 `/rerank` 服务，保留其模型、地址和凭据。
 
@@ -42,14 +42,14 @@ Embedding 使用 [text-embedding-3-large](https://developers.openai.com/api/docs
 
 数值配置仅在未设置时使用默认值，非法值、非整数或越界值会在启动时明确报错。已有部署显式配置了正数额度时，可改为 `0` 并使用支持该配置的 API 镜像解除额度。关闭对话使用 `AI_ENABLED=false`。启用正数服务额度后，文档任务的 `AI_PROVIDER_BUDGET_EXHAUSTED` 表示当日额度耗尽，`AI_PROVIDER_BUDGET_UNAVAILABLE` 表示额度数据库或进程通信不可用。
 
-修改 `.env` 后，在根目录执行：
+用公开镜像部署时，修改 `.env` 后在项目根目录重新启动服务以应用配置。
 
 ```powershell
-docker compose up -d --build --wait
+docker compose up -d --no-build --wait
 docker compose ps
 ```
 
-源码开发脚本自动读取根目录 `.env`，重新启动后端以应用修改。Docker 镜像已含 Poppler；本地运行 PDF 功能的额外前提见 [开发文档](development.md#本地开发)。改 Embedding 模型或维度后，现有向量不会自动变成新模型的向量：编辑保存正文，完成重新索引并发布；未匹配的新模型向量仅使用关键词结果并显示降级。
+从源码构建镜像时，按 [README 源码构建步骤](../README.md#从源码构建)选择本地镜像和 `--build`。宿主源码开发需重启后端才能应用配置。Docker 镜像已含 Poppler，宿主运行 PDF 功能的前提见[开发文档](development.md#本地开发)。改 Embedding 模型或维度后，编辑保存正文，完成重新索引并发布。现有向量不匹配时使用关键词结果并显示降级。
 
 ## 第一次体验
 
@@ -145,4 +145,4 @@ AI 咨询和供应商请求默认不限额，供应商账户自身的限流或�
 
 确定性回归使用模拟模型与合成资料，不需要真实 Key；测试入口沿用 [开发文档](development.md#验证命令)。PDF 解析用例调用真实 Poppler，并模拟视觉响应；Windows 缺少 `pdftotext` 时该用例会跳过；在安装完整 Poppler 的 CI 或隔离容器中补跑，并分别记录结果。
 
-真实供应商验收脚本为 `backend/scripts/ai-acceptance.mjs`，合成格式样例位于 `backend/test/fixtures/ai/`。脚本创建测试账号、文档和交易并产生模型费用，只允许显式授权的独立本机端口，拒绝日常 18086 端口。运行前使用独立 Compose 项目、镜像、端口和数据卷，关闭日常备份路径绑定；保存报告并逐项核对来源、金额、否定语句和操作结果。分别记录自动回归、供应商联调和故障恢复结果。
+真实对话模型对照与复跑使用 `scripts/run-ai-quality-live.ps1`，准备条件和费用汇总见 [AI 质量验证](ai-quality.md)。需要专项验收 PDF、Word、扫描件等文档接入时，使用 `backend/scripts/ai-acceptance.mjs` 和 `backend/test/fixtures/ai/` 中的合成样例。两类真实验收均需已有调用授权、独立 Compose 项目和空数据卷，会产生供应商费用。日常 18086 端口只用于日常部署。

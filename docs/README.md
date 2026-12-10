@@ -4,7 +4,9 @@
 
 ## 当前使用与维护说明
 
-预构建 API/Web Packages、许可源码材料和升级入口见[容器分发说明](container-distribution.md)。当前版本见 [v0.2.2 优惠券权限与 AI 用量](releases/release-v0.2.2.md)，上版见 [v0.2.1 安全更新](releases/release-v0.2.1.md)，多仓功能见 [v0.2.0 多仓履约](releases/release-v0.2.0.md)，此前日常维护见 [v0.1.7 记录](releases/release-v0.1.7.md)，商城和运营更新见 [v0.1.6 记录](releases/release-v0.1.6.md)，此前 AI 定向修复和安全维护见 [v0.1.5 记录](releases/release-v0.1.5.md)和 [v0.1.4 记录](releases/release-v0.1.4.md)，历史 AI 循环收敛和中文检索修复见 [v0.1.3 记录](releases/release-v0.1.3.md)和 [v0.1.2 记录](releases/release-v0.1.2.md)。
+当前正式版本为 [v0.2.3 Agent 评测与用量](releases/release-v0.2.3.md)。预构建 API/Web 镜像、许可源码材料和升级入口见[容器分发说明](container-distribution.md)。
+
+近期版本包括 [v0.2.2 优惠券权限与 AI 用量](releases/release-v0.2.2.md)、[v0.2.1 安全更新](releases/release-v0.2.1.md)和 [v0.2.0 多仓履约](releases/release-v0.2.0.md)。更早的功能与维护记录见 [GitHub Releases](https://github.com/W205614/ShopMate-AI/releases)。
 
 | 文档                                       | 适用问题                                                       |
 | ------------------------------------------ | -------------------------------------------------------------- |
@@ -18,7 +20,7 @@
 | [历史单仓经营规则（v4）](commerce-v4.md)   | 单仓库存、营销积分、采购质检及当时的权限与请求恢复规则         |
 | [认证说明](authentication.md)              | 账号、会话、接口和认证边界；其中“认证首版验证记录”为历史记录   |
 | [AI 客服与知识库](ai-support.md)           | 模型配置、知识上传发布、检索、用户确认操作与失败恢复           |
-| [AI 质量验证](ai-quality.md)               | 独立任务集、真实调用预算、误拒答与解决率、人工评分             |
+| [AI 质量验证](ai-quality.md)               | 回归、真实模型对照、RAG 指标、盲审、调用预算与费用汇总         |
 | [存储、稳定性与故障处理](reliability.md)   | 存储规则、在线备份、升级迁移、离线恢复与排障                   |
 | [运行观测与备份副本](monitoring.md)        | 宿主机监控、告警、维护静默、备份副本及其恢复边界               |
 | [商品示意图与素材许可](assets.md)          | 素材来源、许可、署名与替换要求                                 |

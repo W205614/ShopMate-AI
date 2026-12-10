@@ -21,11 +21,11 @@ ShopMate-AI 是一个中文单店商城。顾客选规格、下单和申请售�
 ### 2. 获取项目与配置
 
 ```sh
-git clone --branch v0.2.2 https://github.com/W205614/ShopMate-AI.git
+git clone --branch v0.2.3 https://github.com/W205614/ShopMate-AI.git
 cd ShopMate-AI
 ```
 
-获取 v0.2.2 的源码和 Compose 配置。镜像摘要和对应源码附件见 [v0.2.2 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.2)。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。
+使用 v0.2.3 标签中的 Compose 配置和同版本镜像。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。镜像摘要与对应源码附件见 [v0.2.3 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.3)。
 
 在项目根目录复制配置模板。Windows PowerShell：
 
@@ -58,8 +58,8 @@ ls -ldn -- ./backups
 **使用公开镜像**。在 `.env` 添加或取消注释下面的两行。公开拉取无需 GitHub 登录。
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.2
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.2
+API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.3
+WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.3
 ```
 
 ```sh
@@ -91,7 +91,9 @@ docker compose ps
 
 ![v0.1.6 商城按价格和库存筛选后展示匹配的商品规格](docs/screenshots/v016-catalogue.jpg)
 
-开启 AI 客服前，按[模型配置说明](docs/ai-support.md#模型配置)了解会话与知识资料的外部处理范围。顾客可按商品或本人订单发起咨询。选购时可给出用途、预算和配送省份，由服务端核对当前有货且可配送的规格，点击卡片可打开对应规格。加购、取消待付款订单和申请售后均须顾客确认。历史真实模型验收见 [v0.2.0 发布说明](docs/releases/release-v0.2.0.md)。
+开启 AI 客服前，按[模型配置说明](docs/ai-support.md#模型配置)了解会话与知识资料的外部处理范围。顾客可按商品或本人订单发起咨询。选购时可给出用途、预算和配送省份，由服务端核对当前有货且可配送的规格，点击卡片可打开对应规格。加购、取消待付款订单和申请售后均须顾客确认。
+
+v0.2.3 的 CI 覆盖 40 条协议契约和 18 条独立任务。隔离容器中的真实模型对照记录任务完成率、关键题稳定性、延迟、token 用量和估算费用。本次题集上，GPT-6 Luna 和 Sol 都通过 18/18 道完整任务，Luna 的关键题复跑稳定性和单任务费用占优。结果见 [v0.2.3 评测与验收](docs/releases/release-v0.2.3.md#评测与验收)，复跑与日志汇总见 [AI 质量验证](docs/ai-quality.md)。
 
 ### 6. 常见问题
 
@@ -111,7 +113,7 @@ docker compose ps
 | 图片与恢复           | 本地/S3 存储、显式迁移、快照与图片恢复集、远端上传下载校验        | [存储与备份](docs/integrations.md#图片存储与远端备份) |
 | 经营与运维           | 商家和协议管理、HTTPS、只读监控、告警配置、维护发布与恢复         | [生产部署](docs/production.md)                        |
 
-本地协议与功能验证已完成，真实平台接入按[验收清单](docs/integrations.md#本地验证与实网验收)进行。后台“接入状态”展示配置和运行数据。首次运行使用下面的演示流程；生产环境使用独立 `.env.production` 和生产 Compose，本机备份配置单独保留。
+本地协议与功能验证已完成，真实平台接入按[验收清单](docs/integrations.md#本地验证与实网验收)进行。后台“接入状态”展示配置和运行数据。首次体验见[快速部署](#快速部署)。生产环境使用独立的 `.env.production` 和生产 Compose。
 
 生产用 Caddy 入口随当前版本源码提供。依赖修复、构建与镜像扫描见 [HTTPS 入口安全说明](docs/security/production-edge-security.md)。
 

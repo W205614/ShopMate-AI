@@ -90,9 +90,10 @@ ShopMate-AI/
 | `seed-stability.ts`                                                | 复用历史负载种子，补充独立用户及工作集，供交易混合稳定性专项验收                                                                    |
 | `stability-load.ts`                                                | 有思考时间的多用户交易负载与耐久验收，校验独立 Compose 项目和端口，见[稳定性专项](acceptance/stability-hardening.md)                |
 | `stability-provider.ts`                                            | 隔离网络中的故障供应商，轮换返回 429、无效 JSON、超时和 503，用于故障隔离验证                                                       |
-| `ai-quality.mjs`、`ai-quality-cases.mjs`、`ai-quality-holdout.mjs` | 原40条协议契约与独立12条任务问题，记录来源、误拒答、解决率与待填人工评分，见[AI质量验证](ai-quality.md)                             |
+| `ai-quality.mjs`、`ai-quality-cases.mjs`、`ai-quality-holdout.mjs` | 40 条协议契约与 18 条独立任务，记录事实、来源、权限、确认结果与解决率，见 [AI 质量验证](ai-quality.md)                              |
+| `ai-eval-report.mjs`                                               | 生成含任务耗时的模型对照和匿名答卷，汇总 API 日志中的模型请求、token 与估算费用                                                     |
 | `reconciliation-load.ts`                                           | 显式启用后创建独立文件库，测量历史数据增长时的真实核对接口与重叠健康探测，不访问日常库                                              |
-| `ai-quality-provider.mjs`、`ai-acceptance-provider.mjs`            | 确定性假服务及认证预算代理；真实代理持久限制100次／20分钟，不用于日常客服服务                                                       |
+| `ai-quality-provider.mjs`、`ai-acceptance-provider.mjs`            | 确定性假服务与真实评测预算代理。真实批次默认最多 100 次、20 分钟，共用实验的 400 次与 10 美元预留上限                               |
 | `seed-role-maintenance.ts`                                         | 只为显式允许且没有普通用户／订单的新隔离库生成25条失败通知夹具，不是修复工具                                                        |
 | `verify-stability.ts`                                              | 对隔离验收数据库捕获基线和只读核验，不迁移、不关闭过期订单、不修复数据                                                              |
 

@@ -1,8 +1,10 @@
 # HTTPS 入口依赖修复与验证
 
+2026-12-10 的 v0.2.3 候选扫描在自建 Caddy 二进制发现 6 个 Go 标准库公告及其中 2 个对应的 `golang.org/x/net` 公告。构建输入更新为 Go 1.27.5 和 `golang.org/x/net` v0.64.0，Caddy 应用版本仍为 2.11.9。见 [Go 安全发布](https://groups.google.com/g/golang-announce/c/m-SiZ8ZdQyI/m/aUSQXs10AQAJ)和[候选原始扫描](https://github.com/W205614/ShopMate-AI/actions/runs/48512915997)。
+
 核对日期：2026-11-10。固定上游 `caddy:2.11.9-alpine@sha256:71d41fe4b1ae92a058abc87afe614178b996d8a6b96d0f4c71ae30606e5927e3` 的原始扫描包含 2 HIGH、4 MEDIUM、1 UNKNOWN。官方最新正式 [Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 仍包含这些旧依赖，不能将“拉取最新版”视作修复。
 
-2026-11-12 补充：下文零发现与 Go 1.27.3 的运行结果属于 2026-11-10 历史验证。新的 CI 扫描发现 Go 标准库 CVE-2026-97054，当前构建输入已更新至固定摘要的 Go 1.27.4；具体边界见文末增补，不将历史零发现结果延用为今天的扫描结论。
+2026-11-12 历史记录：下文零发现与 Go 1.27.3 的运行结果属于 2026-11-10 验证。随后 CI 发现 Go 标准库 CVE-2026-97054，当轮构建输入更新至固定摘要的 Go 1.27.4，具体边界见文末增补。
 
 2026-11-22 补充：v0.1.6 的生产入口构建把 Alpine `libcrypto3` 和 `libssl3` 升到至少 3.5.9-r1，覆盖发布候选扫描在这两个包中发现的 5 个 CVE。构建继续校验 Go 模块，包含 OpenTelemetry `sdk/log` v1.47.0 和 `klauspost/compress` v1.20.4。Web 的 Nginx 更新独立随 API/Web 发布。参见 [Alpine v3.24 安全数据库](https://secdb.alpinelinux.org/v3.24/main.json)和 [v0.1.6 说明](../releases/release-v0.1.6.md)。
 

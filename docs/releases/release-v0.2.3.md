@@ -4,5 +4,6 @@
 - 隔离模型对照支持 GPT-6 Luna 与 GPT-6 Sol。认证网关在发出请求前预留次数和费用，账本在批次间持久化。评测继续使用合成数据。
 - API 日志记录供应商用量与耗时。汇总命令报告模型用量、估算费用和未知用量覆盖率。
 - 客服支持识别“广东省收货”一类配送范围表述。业务与存储版本仍为 6 和 1。
+- 自建生产 HTTPS 入口的 Go 编译器及 `golang.org/x/net` 更新至安全版本。见 [入口安全维护](../security/production-edge-security.md)。
 
 评测命令、指标和口径见 [AI 质量验证](../ai-quality.md)。镜像适用于 Linux/amd64，使用 `ghcr.io/w205614/shopmate-ai-api:v0.2.3` 与 `ghcr.io/w205614/shopmate-ai-web:v0.2.3`。部署和恢复见 [快速部署](../../README.md#快速部署)与[生产部署指南](../production.md#备份与失败恢复)。

@@ -222,6 +222,33 @@ it("asks only for the missing shopping budget", async () => {
   ).toBe("请补充预算。");
 });
 
+it("asks only for missing cart fields when an unverified reference is included", async () => {
+  const run = await queued(undefined, "我想加购商品p01，规格和数量还没选。");
+  await processSupportRun(
+    sql,
+    run.id,
+    vi.fn().mockResolvedValue({
+      role: "assistant",
+      content: JSON.stringify({
+        replyKind: "clarify",
+        answer: "请补充规格和数量",
+        citations: [],
+        productIds: ["p01"],
+        presentation: { missingFields: ["sku", "quantity"] },
+      }),
+    }),
+  );
+  const answer = readDatabase(sql)
+    .conversations.find((entry) => entry.id === run.conversation_id)!
+    .messages.at(-1)!;
+  expect(answer).toMatchObject({
+    replyKind: "clarify",
+    text: "请补充商品规格、购买数量。",
+    citations: [],
+  });
+  expect(answer.productIds).toBeUndefined();
+});
+
 it.each(["推荐可寄到广东省", "广东省收货，请推荐"])(
   "uses verified budget and delivery facts after an incorrect handoff: %s",
   async (prefix) => {

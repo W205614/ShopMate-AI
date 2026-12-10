@@ -1220,6 +1220,10 @@ async function processBudgetedSupportRun(
         });
         continue;
       }
+      if (final.replyKind === "clarify") {
+        // Clarification only presents missing fields. It never publishes factual cards.
+        final = { ...final, citations: [], productIds: [], orderId: undefined };
+      }
       requireThat(
         final.citations.every((cid) =>
           evidence.sources.some((s) => s.id === cid),

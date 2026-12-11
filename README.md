@@ -55,7 +55,7 @@ ls -ldn -- ./backups
 
 已有目录先核对用途和权限，仅按需调整目录本身。Windows Docker Desktop 通常可直接启动。首次备份的可写性和恢复校验见[可靠性与运维](docs/reliability.md#正常运行和观测)。
 
-**使用公开镜像**。在 `.env` 添加或取消注释下面的两行。公开拉取无需 GitHub 登录。
+**使用公开镜像**。`v0.2.3` 标签内的 `.env.example` 仍列出 `v0.2.2` 的镜像示例。在 `.env` 中把 `API_IMAGE` 和 `WEB_IMAGE` 设置为下面的值。公开拉取无需 GitHub 登录。
 
 ```dotenv
 API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.3

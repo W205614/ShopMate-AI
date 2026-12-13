@@ -22,6 +22,8 @@ ShopMate-AI 面向单商家自营商城。顾客可以在首页描述预算和�
 
 ## 镜像与对应源码
 
+Web 镜像升级至 Nginx 1.30.9，修复原基础镜像扫描发现的六项问题。详见 [Nginx 安全公告](https://nginx.org/en/security_advisories.html)。
+
 Linux/amd64 镜像使用 `ghcr.io/w205614/shopmate-ai-api:v0.3.0` 和 `ghcr.io/w205614/shopmate-ai-web:v0.3.0`。镜像摘要、对应源码归档和校验文件见 [GitHub Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.3.0)。
 
 业务和存储版本保持 6 和 1。首次安装参见[快速部署](../../README.md#快速部署)。已有部署请保留配置及原数据卷，并在切换前准备[可验证的恢复集](../production.md#备份与失败恢复)。

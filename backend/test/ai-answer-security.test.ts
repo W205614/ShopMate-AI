@@ -85,6 +85,7 @@ it("renders current server product facts instead of false numeric claims from th
     (entry) => entry.id === "p01",
   )!;
   expect(last(run.conversation_id).text).toContain(product.material);
+  expect(last(run.conversation_id).text).not.toContain("。。");
   expect(last(run.conversation_id).text).toContain(
     `${(product.skus[0]!.price / 100).toFixed(2)}元`,
   );

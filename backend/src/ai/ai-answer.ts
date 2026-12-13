@@ -174,7 +174,10 @@ export function renderGroundedAnswer(input: {
           )
           .join("；"),
       );
-    facts.push(`${product.name}：${parts.join("。")}。`);
+    const detail = parts
+      .map((part) => (/[。！？]$/.test(part) ? part : part + "。"))
+      .join("");
+    facts.push(`${product.name}：${detail}`);
   }
   if (view === "compare" || view === "recommend") {
     const candidates = input.products

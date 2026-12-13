@@ -2,7 +2,7 @@
 
 AI 功能在现有 Node.js／Express、Vue 和 SQLite 服务内运行，仍使用 API、Web 两个容器。配置示例默认 `AI_ENABLED=false`，此时会话使用 FAQ 规则和人工回复。开启后，用户消息先入库并排队，页面显示处理阶段，完成后展示整段回答、来源及确认卡片；没有逐字流式输出。
 
-本文说明实现、配置与操作方法。最新模型对照与容器验收结果见 [v0.2.3 发布说明](releases/release-v0.2.3.md#评测与验收)。
+本文说明实现、配置与操作方法。本版变化见 [v0.3.0 发布说明](releases/release-v0.3.0.md)。上一版模型对照与容器验收结果见 [v0.2.3 发布说明](releases/release-v0.2.3.md#评测与验收)。
 
 ## 模型配置
 
@@ -36,7 +36,9 @@ AI 功能在现有 Node.js／Express、Vue 和 SQLite 服务内运行，仍使�
 
 切换到 OpenAI 时，将 `LLM_BASE_URL` 和 `EMBEDDING_BASE_URL` 设为 `https://api.openai.com/v1`，并分别填写本机 `LLM_API_KEY` 和 `EMBEDDING_API_KEY`。v0.2.3 的日常验收使用 `LLM_MODEL_ID=gpt-6-luna`，模型对照还覆盖 `gpt-6-sol` 的文本工具调用。两者的 Chat Completions 请求使用 `reasoning_effort=none` 和 `max_completion_tokens=4096`。如需扫描件的图片转录，请确认所配模型支持图片输入。DeepSeek 的 `thinking` 参数只发送给 `deepseek-*` 模型。
 
-Embedding 使用 [text-embedding-3-large](https://developers.openai.com/api/docs/models/text-embedding-3-large)，保留 `EMBEDDING_DIMENSION=3072`。重排仍使用独立的 `/rerank` 服务，保留其模型、地址和凭据。
+Embedding 使用 [text-embedding-3-large](https://developers.openai.com/api/docs/models/text-embedding-3-large)，保留 `EMBEDDING_DIMENSION=3072`。默认重排使用独立的 `/rerank` 服务，需要单独配置地址和凭据。
+
+使用 OpenAI 对话接口时，也可以设置 `RERANKER_MODEL=gpt-6-luna` 或 `gpt-6-sol`，复用 `LLM_BASE_URL` 和 `LLM_API_KEY`，无需另填重排地址和密钥。每次对非空候选集重排会产生一次额外的对话请求，按输入和输出用量计费。请求使用 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs/) 返回排序后的片段编号，后端核对数量、唯一性和范围。拒答、超时或编号无效时保留融合顺序，记录 `reranker_unavailable_fusion_order`。
 
 完整文档检索需配置对话与 Embedding；Reranker 不可用时可降级。仅使用商品／订单工具和 FAQ 时，不需要先上传文档。`AI_ENABLED` 控制客服对话，文档上传后的处理任务独立运行，仍可能调用 Embedding 或视觉模型。
 
@@ -97,7 +99,7 @@ AI 咨询和供应商请求默认不限额，供应商账户自身的限流或�
 
 工具仅包含商品搜索／详情、知识检索、本人近期订单／详情，以及生成三种提案：`addCart`、`cancelOrder`、`requestAfterSale`。身份来自服务端会话，模型或请求体传入的用户 ID 不授予权限；订单工具排除地址、电话、凭据和后台财务字段。商品价格、库存、订单状态及售后申请金额由现有业务规则提供。
 
-模型只生成待确认提案，卡片展示规格、数量、目标订单、售后明细及金额。确认接口只接收提案 ID 和请求标识，不能由客户端替换原提案参数。提案绑定账号与会话，10 分钟过期；确认时重新检查价格、库存、订单和售后状态，变化后要求重新生成。提案消费、业务修改、确认消息及幂等结果在同一事务提交，任何一步失败均回滚。相同提案重复确认返回原结果，不会再次加购或申请售后。
+加购预检按接单仓的可售库存计算，扣除待付款预占、已付款待发占用及调拨锁定。模型只生成待确认提案，卡片展示规格、数量、目标订单、售后明细及金额。确认接口只接收提案 ID 和请求标识，不能由客户端替换原提案参数。提案绑定账号与会话，10 分钟过期；确认时重新检查价格、库存、订单和售后状态，变化后要求重新生成。提案消费、业务修改、确认消息及幂等结果在同一事务提交，任何一步失败均回滚。相同提案重复确认返回原结果，不会再次加购或申请售后。
 
 取消待付款订单和申请售后复用原页面的规则；申请售后只是提交待审核申请。没有自动付款、发货、审核通过或执行退款工具。检索资料和用户输入均作为不可信资料；工具名称、参数、最终结构和来源 ID 都经过服务端校验，不执行任意 SQL、代码或 URL 抓取。
 

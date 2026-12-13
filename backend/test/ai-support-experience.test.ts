@@ -77,6 +77,105 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+it.each(["transferLocked", "committed", "disabled"] as const)(
+  "refuses an unavailable cart proposal before displaying a card (%s)",
+  async (reason) => {
+    const db = readDatabase(sql);
+    const product = db.products.find((p) => p.id === "p08")!;
+    const sku = product.skus[0]!;
+    const warehouse = db.warehouses![0]!;
+    const row = stockRow(db, warehouse.id, product.id, sku.id);
+    if (reason === "disabled") warehouse.acceptsOrders = false;
+    else row[reason] = row.onHand;
+    writeDatabase(sql, db);
+    const run = await queued(undefined, "加购一件");
+    sql
+      .prepare("UPDATE support_runs SET status='running' WHERE id=?")
+      .run(run.id);
+    expect(() =>
+      asUser(() =>
+        createSupportProposal(sql, run, {
+          kind: "addCart",
+          productId: product.id,
+          skuId: sku.id,
+          quantity: 1,
+        }),
+      ),
+    ).toThrow("库存不足");
+    expect(sql.prepare("SELECT id FROM support_proposals").all()).toHaveLength(
+      0,
+    );
+    expect(readDatabase(sql).carts).toEqual(db.carts);
+  },
+);
+
+it("aggregates each eligible warehouse once per search and rechecks stock after a proposal", async () => {
+  const db = readDatabase(sql);
+  const product = db.products.find((p) => p.id === "p08")!;
+  const sku = product.skus[0]!;
+  const first = db.warehouses![0]!;
+  setStock(db, product.id, sku.id, 3);
+  stockRow(db, first.id, product.id, sku.id).committed = 2;
+  db.warehouses!.push({
+    ...first,
+    id: "south",
+    name: "华南仓",
+    provinces: ["广东省"],
+  });
+  const south = stockRow(db, "south", product.id, sku.id);
+  south.onHand = 3;
+  south.transferLocked = 1;
+  sku.stock += south.onHand;
+  writeDatabase(sql, db);
+  const run = await queued(undefined, "加购三件");
+  const search = (deliveryProvince: string) =>
+    asUser(() =>
+      executeSupportTool(
+        sql,
+        run,
+        "search_products",
+        { query: product.name, maxPrice: sku.price },
+        new AbortController().signal,
+        { ...evidence(), deliveryProvince },
+      ),
+    );
+  for (const [province, expected] of [
+    ["广东省", 3],
+    ["上海市", 1],
+  ] as const) {
+    expect(await search(province)).toContainEqual(
+      expect.objectContaining({
+        id: product.id,
+        skus: [
+          expect.objectContaining({ id: sku.id, availableStock: expected }),
+        ],
+      }),
+    );
+  }
+  sql
+    .prepare("UPDATE support_runs SET status='running' WHERE id=?")
+    .run(run.id);
+  const proposal = asUser(() =>
+    createSupportProposal(sql, run, {
+      kind: "addCart",
+      productId: product.id,
+      skuId: sku.id,
+      quantity: 3,
+    }),
+  );
+  expect(proposal.details).toMatchObject({ stock: 3 });
+  sql
+    .prepare("UPDATE support_runs SET status='completed' WHERE id=?")
+    .run(run.id);
+  const changed = readDatabase(sql);
+  stockRow(changed, "south", product.id, sku.id).transferLocked++;
+  writeDatabase(sql, changed);
+  await expect(
+    asUser(() => supportCommands.confirmSupportProposal(proposal.id)),
+  ).rejects.toMatchObject({ code: "PROPOSAL_STALE" });
+  expect(readDatabase(sql).carts).toEqual(db.carts);
+});
+
 it("acknowledges an AI cancellation with a payment hold without reporting completion", async () => {
   const db = readDatabase(sql);
   const order = db.orders.find((item) => item.id === "owned-order")!;

@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   UserRound,
   MessageCircle,
+  Sparkles,
 } from "lucide-vue-next";
 import { useShop } from "../../stores/shop";
 import { api, commerceAction } from "../../services/api";
@@ -18,6 +19,7 @@ import {
   supportPhase,
   supportFailure,
   supportDegradation,
+  takeGuide,
 } from "../../services/support";
 import type { SupportDetail, SupportProposal } from "../../services/support";
 import {
@@ -135,6 +137,25 @@ async function refreshDetail() {
       throw Error("会话身份不匹配，请重新读取");
     detail.value = value;
     aiEnabled.value = value.aiEnabled;
+    if (
+      route.query.skuId &&
+      route.query.productId === value.conversation.productId
+    ) {
+      const item = value.products?.find(
+        (p) => p.id === value.conversation.productId,
+      );
+      const sku = item?.skus.find((s) => s.id === route.query.skuId);
+      if (
+        item &&
+        sku &&
+        !drafts.value.has(target.id) &&
+        value.conversation.status !== "closed"
+      )
+        text.value = `我想了解「${item.name}」的「${sku.name}」，请介绍一下这款规格。`;
+      void router.replace({
+        query: { ...route.query, skuId: undefined, conversationId: target.id },
+      });
+    }
     detailError.value = "";
     if (shouldPoll(value)) timer = setTimeout(() => void refreshDetail(), 1200);
   } catch (e) {
@@ -148,7 +169,11 @@ async function refreshDetail() {
 async function select(id: string) {
   activeId.value = id;
   await router.replace({
-    query: { ...route.query, conversationId: id || undefined },
+    query: {
+      ...route.query,
+      guide: undefined,
+      conversationId: id || undefined,
+    },
   });
 }
 async function start(context?: {
@@ -273,6 +298,12 @@ function proposalLines(details: Record<string, unknown>) {
 }
 async function initialize() {
   if (!shop.userSession?.id || !alive) return;
+  if (typeof route.query.guide === "string") {
+    const question = takeGuide(route.query.guide, shop.userSession.id);
+    activeId.value = "";
+    if (question !== undefined && !text.value) text.value = question;
+    return;
+  }
   const id = String(route.query.conversationId ?? "");
   if (id) {
     activeId.value = id;
@@ -344,6 +375,8 @@ watch(
   },
 );
 onMounted(async () => {
+  // Resolve the active conversation before a slow config read can race a new draft.
+  void initialize();
   const owner = epoch;
   try {
     const config = await request<{ aiEnabled: boolean }>("/api/support/config");
@@ -351,7 +384,6 @@ onMounted(async () => {
   } catch {
     /* Detail fetch can also provide the flag. */
   }
-  await initialize();
 });
 onUnmounted(() => {
   alive = false;
@@ -360,17 +392,18 @@ onUnmounted(() => {
   clearTimeout(proposalTimer);
 });
 watch(
-  () => conversation.value?.messages.length,
+  [
+    () => conversation.value?.messages.at(-1)?.id,
+    () => detail.value?.proposals.at(-1)?.id,
+  ],
   async () => {
     await nextTick();
-    messagesEl.value?.scrollTo({
-      top: messagesEl.value.scrollHeight,
-      behavior: "smooth",
-    });
+    const list = messagesEl.value;
+    if (list) list.scrollTop = list.scrollHeight;
   },
 );
-async function send(value?: string) {
-  const content = (value ?? text.value).trim();
+async function send() {
+  const content = text.value.trim();
   if (!content || generating.value || busy.value) return;
   if (!conversation.value) {
     if (!shop.user) {
@@ -389,17 +422,16 @@ async function send(value?: string) {
     )
       return;
     if (!text.value) text.value = oldDraft;
+    drafts.value.delete("");
   }
   const target = capture(),
-    sentDraft = text.value,
     draftVersion = draftVersions.get(target.id);
   if (await runScoped(() => api.sendMessage(target.id, content))) {
     if (
       alive &&
       epoch === target.epoch &&
       target.actor === shop.userSession?.id &&
-      draftVersions.get(target.id) === draftVersion &&
-      (value === undefined || sentDraft.trim() === content)
+      draftVersions.get(target.id) === draftVersion
     )
       drafts.value.set(target.id, "");
     if (current(target)) await refreshDetail();
@@ -410,7 +442,13 @@ async function send(value?: string) {
   <div class="page-wrap support-page">
     <div class="page-heading">
       <h1>你的购物伙伴</h1>
-      <p>从一件商品，到一笔订单。接着你的问题聊。</p>
+      <p>
+        {{
+          aiEnabled
+            ? "选购对比、查询订单、核对售后政策，涉及业务操作时请先确认。"
+            : "咨询商品、查询订单，或转接人工客服。"
+        }}
+      </p>
     </div>
     <div v-if="!shop.user" class="support-login">
       <MessageCircle :size="40" />
@@ -519,10 +557,10 @@ async function send(value?: string) {
               :class="`message-${m.role}`"
             >
               <div class="message-avatar">
-                <UserRound v-if="m.role === 'user'" :size="18" /><MessageCircle
-                  v-else
+                <UserRound v-if="m.role === 'user'" :size="18" /><Sparkles
+                  v-else-if="m.source === 'ai'"
                   :size="18"
-                />
+                /><MessageCircle v-else :size="18" />
               </div>
               <div class="message-content">
                 <span class="message-author">{{
@@ -582,6 +620,14 @@ async function send(value?: string) {
                       当前价格 {{ money(recommendationSku(choice)!.price) }}
                     </p>
                     <p>{{ choice.reason }}</p>
+                    <p
+                      v-if="recommendationSku(choice)?.stock"
+                      class="secondary"
+                    >
+                      当前可售
+                      {{ recommendationSku(choice)?.stock }}
+                      件，配送请在商品页按省份试算。
+                    </p>
                     <RouterLink
                       :to="{
                         path: `/products/${choice.productId}`,
@@ -592,6 +638,59 @@ async function send(value?: string) {
                     >
                     <small>价格与库存以商品页为准。</small>
                   </article>
+                </div>
+                <div
+                  v-else-if="
+                    m.productIds && m.productIds.length > 1 && m.source === 'ai'
+                  "
+                  class="chat-comparison"
+                >
+                  <table>
+                    <caption>
+                      当前商品与在售规格
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">商品与规格</th>
+                        <th scope="col">单价</th>
+                        <th scope="col">可售</th>
+                      </tr>
+                    </thead>
+                    <tbody v-for="id in m.productIds" :key="id">
+                      <template
+                        v-if="products.find((p) => p.id === id && p.active)"
+                      >
+                        <tr>
+                          <th scope="rowgroup" colspan="3">
+                            <RouterLink :to="`/products/${id}`"
+                              >{{ products.find((p) => p.id === id)!.name }}
+                              <ArrowUpRight :size="14"
+                            /></RouterLink>
+                          </th>
+                        </tr>
+                        <tr
+                          v-for="sku in products.find((p) => p.id === id)!.skus"
+                          :key="sku.id"
+                        >
+                          <td>
+                            <RouterLink
+                              :to="{
+                                path: `/products/${id}`,
+                                query: { sku: sku.id },
+                              }"
+                              >{{ sku.name }}</RouterLink
+                            >
+                          </td>
+                          <td>{{ money(sku.price) }}</td>
+                          <td>{{ sku.stock ? sku.stock + " 件" : "售罄" }}</td>
+                        </tr>
+                      </template>
+                      <tr v-else>
+                        <td colspan="3">本商品已无法查看。</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <small>价格、库存与配送范围以商品页为准。</small>
                 </div>
                 <div
                   v-else-if="m.productIds?.length"
@@ -614,20 +713,32 @@ async function send(value?: string) {
             </article></template
           >
           <div v-else class="chat-welcome">
-            <h3>选购的困惑，收货的期待。</h3>
+            <h3>
+              {{ aiEnabled ? "想买什么？一起挑选吧。" : "从一个问题开始" }}
+            </h3>
             <p>
-              问问配送、售后政策，或者告诉我想找的商品。订单问题请从订单详情进入，方便带上上下文。
+              {{
+                aiEnabled
+                  ? "可以写下用途、预算和收货省份。选择下方示例后，可先编辑再发送。"
+                  : "选择示例后可以修改内容，再点击发送。"
+              }}
+              <RouterLink to="/orders" class="text-link"
+                >从订单发起咨询</RouterLink
+              >
             </p>
             <div class="quick-questions">
               <button
-                v-for="question in [
-                  '推荐一些家居好物',
-                  '配送需要多久？',
-                  '如何申请退款？',
-                ]"
+                v-for="question in aiEnabled
+                  ? [
+                      '预算 500 元，推荐能送到广东的通勤耳机。',
+                      '帮我比较两款商品的价格和材质。',
+                      '帮我查询最近订单的配送进度。',
+                      '退货需要满足什么条件？',
+                    ]
+                  : ['推荐一些家居好物', '配送需要多久？', '如何申请退款？']"
                 :key="question"
-                :disabled="busy"
-                @click="send(question)"
+                :disabled="busy || !!text"
+                @click="text = question"
               >
                 {{ question }}
               </button>
@@ -662,6 +773,9 @@ async function send(value?: string) {
               v-for="proposal in detail.proposals"
               :key="proposal.id"
               class="support-proposal"
+              :class="{
+                'awaiting-confirmation': proposalStatus(proposal) === 'pending',
+              }"
             >
               <h3>
                 {{
@@ -772,7 +886,7 @@ async function send(value?: string) {
         </div>
         <ActionNotice :error="error" :notice="notice" />
         <p
-          v-if="aiEnabled && conversation?.status === 'bot'"
+          v-if="aiEnabled && (!conversation || conversation.status === 'bot')"
           id="support-provider-notice"
           class="chat-disclaimer"
         >
@@ -787,7 +901,7 @@ async function send(value?: string) {
           ><textarea
             id="chat-message"
             :aria-describedby="
-              aiEnabled && conversation?.status === 'bot'
+              aiEnabled && (!conversation || conversation.status === 'bot')
                 ? 'support-provider-notice'
                 : undefined
             "
@@ -825,22 +939,43 @@ async function send(value?: string) {
 <style scoped>
 .support-progress,
 .support-proposals {
-  padding: 12px 24px;
-  border-top: 1px solid var(--line, #deded8);
+  padding: 12px 0;
 }
 .support-progress {
-  color: var(--muted, #62645e);
-  font-size: 13px;
+  color: #294273;
+  font-size: 14px;
+  background: #e5eeff;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
 }
 .support-progress button,
 .support-proposal > button {
   margin: 4px 12px 4px 0;
 }
+.support-progress button,
+.support-proposal > button:not(.button) {
+  border: 0;
+  background: white;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--accent);
+}
 .support-proposal {
-  padding: 14px 0;
+  padding: 16px 20px;
+  font-size: 14px;
+  color: #485268;
+  background: white;
 }
 .support-proposal + .support-proposal {
-  border-top: 1px solid var(--line, #deded8);
+  margin-top: 12px;
+}
+.awaiting-confirmation {
+  box-shadow: inset 4px 0 var(--accent);
+  color: var(--ink);
+}
+.awaiting-confirmation .secondary {
+  color: var(--accent);
+  font-weight: 600;
 }
 .support-proposal h3 {
   font-size: 16px;
@@ -857,13 +992,66 @@ async function send(value?: string) {
 }
 .support-citations summary {
   cursor: pointer;
+  color: var(--accent);
+  font-size: 14px;
 }
 .support-citations blockquote {
   margin: 12px 0;
   padding-left: 12px;
-  border-left: 2px solid #b7beb1;
+  border-left: 2px solid #bfcfed;
 }
 .support-citations p {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-comparison {
+  margin: 16px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.chat-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+}
+.chat-comparison caption {
+  text-align: left;
+  padding: 8px;
+  font-weight: 600;
+  background: #eef3ff;
+}
+.chat-comparison th,
+.chat-comparison td {
+  text-align: right;
+  padding: 6px;
+  border-bottom: 1px solid #e5ebf4;
+  white-space: nowrap;
+}
+.chat-comparison :is(th, td):first-child {
+  text-align: left;
+  white-space: normal;
+}
+.chat-comparison a {
+  color: var(--accent);
+}
+.chat-comparison a:hover {
+  text-decoration: underline;
+}
+.chat-comparison small {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .chat-comparison {
+    font-size: 13px;
+  }
+  .chat-comparison th,
+  .chat-comparison td {
+    padding: 5px 3px;
+  }
+  .support-proposal {
+    padding: 14px;
+  }
 }
 </style>

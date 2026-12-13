@@ -31,6 +31,72 @@ async function action<T = void>(
   ).result;
 }
 
+test("仅获分仓授权的仓管从低库存提醒定位到该仓与准确规格", async ({ page }) => {
+  test.skip(!!process.env.PLAYWRIGHT_BASE_URL, "仓库员工仅使用隔离夹具");
+  await post(page, "/api/auth/login", {
+    role: "admin",
+    username: "admin",
+    password: TEST_ADMIN_PASSWORD,
+  });
+  const branch = await action<Warehouse>(page, "saveWarehouse", {
+    name: "低库存分仓",
+    priority: 10,
+    provinces: [],
+    acceptsOrders: true,
+  });
+  for (const [skuId, quantity] of [
+    ["p01-s1", 2],
+    ["p01-s2", 9],
+  ] as const) {
+    await action(
+      page,
+      "adjustStock",
+      "p01",
+      skuId,
+      quantity,
+      0,
+      "验收分仓入库",
+      {
+        requestId: randomUUID(),
+        warehouseId: branch.id,
+      },
+    );
+  }
+  const username = "branch_stock";
+  await action(page, "saveStaff", {
+    username,
+    name: "分仓仓管",
+    password: TEST_ADMIN_PASSWORD,
+    staffRole: "warehouse",
+    active: true,
+  });
+  const staff = (
+    await (await page.request.get("/api/admin/staff")).json()
+  ).items.find((entry: { username: string }) => entry.username === username);
+  await action(page, "assignWarehouses", staff.id, [branch.id]);
+  await post(page, "/api/auth/login", {
+    role: "admin",
+    username,
+    password: TEST_ADMIN_PASSWORD,
+  });
+  await page.goto("/admin");
+  const row = page.getByRole("row").filter({ hasText: branch.name });
+  await row.getByRole("link", { name: "核对分仓库存" }).click();
+  await expect(page).toHaveURL(
+    `/admin/warehouses?warehouseId=${branch.id}&skuId=p01-s1`,
+  );
+  await page.reload();
+  await expect(page.getByText("已定位 SKU · p01-s1")).toBeVisible();
+  const stocks = page
+    .locator(".admin-panel")
+    .first()
+    .locator(".el-table__body-wrapper tbody tr");
+  await expect(stocks).toHaveCount(1);
+  await expect(stocks.getByRole("cell").nth(2)).toHaveText("2");
+  await expect(page.getByRole("button", { name: "新增仓库" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "客服知识库" })).toHaveCount(0);
+});
+
 test("结算展示跨仓包裹，管理员分别发货，顾客逐包确认收货", async ({ page }) => {
   test.skip(
     !!process.env.PLAYWRIGHT_BASE_URL &&

@@ -93,9 +93,9 @@ export function dashboard(sql: DatabaseSync, session: Session) {
         };
       })
     : [];
-  const lowStock = warehouseIds
+  const lowStock = permits(session, "warehouse")
     ? scopedWarehouseStock(sql, warehouseIds)
-    : permits(session, "warehouse") || permits(session, "catalog")
+    : permits(session, "catalog")
       ? (
           sql
             .prepare(
@@ -166,31 +166,45 @@ export function dashboard(sql: DatabaseSync, session: Session) {
   };
 }
 
-function scopedWarehouseStock(sql: DatabaseSync, warehouseIds: string[]) {
+function scopedWarehouseStock(sql: DatabaseSync, warehouseIds?: string[]) {
   const db = readDatabase(sql, { pendingOnly: true });
   try {
     const pending = pendingStock(db);
+    const warehouses = new Map(
+      db
+        .warehouses!.filter(
+          (warehouse) => !warehouseIds || warehouseIds.includes(warehouse.id),
+        )
+        .map((warehouse) => [warehouse.id, warehouse.name]),
+    );
+    const products = new Map(db.products.map((p) => [p.id, p]));
     return db
-      .warehouseStocks!.filter((row) => warehouseIds.includes(row.warehouseId))
+      .warehouseStocks!.filter((row) => warehouses.has(row.warehouseId))
       .map((row) => {
-        const product = db.products.find(
-          (entry) => entry.id === row.productId,
-        )!;
-        const sku = product.skus.find((entry) => entry.id === row.skuId)!;
         const reserved = pending.get(row.id) ?? 0;
         return {
-          productId: product.id,
-          name: product.name,
-          skuId: sku.id,
-          skuName: sku.name,
+          warehouseId: row.warehouseId,
+          warehouseName: warehouses.get(row.warehouseId)!,
+          productId: row.productId,
+          skuId: row.skuId,
           stock: row.onHand,
           reserved,
           available: row.onHand - row.committed - row.transferLocked - reserved,
         };
       })
       .filter((row) => row.available <= 5)
-      .sort((a, b) => a.available - b.available)
-      .slice(0, 100);
+      .sort(
+        (a, b) => a.available - b.available || a.skuId.localeCompare(b.skuId),
+      )
+      .slice(0, 100)
+      .map((row) => {
+        const product = products.get(row.productId)!;
+        return {
+          ...row,
+          name: product.name,
+          skuName: product.skus.find((sku) => sku.id === row.skuId)!.name,
+        };
+      });
   } finally {
     releaseSnapshot(db);
   }

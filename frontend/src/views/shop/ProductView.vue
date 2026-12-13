@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DeliveryEstimate from "../../components/shop/DeliveryEstimate.vue";
 import { useCommerceMode } from "../../services/commerceMode";
-const { production } = useCommerceMode();
+const { production, loaded } = useCommerceMode();
 import { computed, ref, watch, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -152,7 +152,7 @@ async function toggleFavorite() {
             <img :src="src" :alt="`${product.name} 视图 ${i + 1}`" />
           </button>
         </div>
-        <p class="secondary">
+        <p v-if="loaded && !production" class="secondary">
           图片与规格为演示素材，不代表真实在售商品或品牌授权。
         </p>
       </div>
@@ -180,6 +180,15 @@ async function toggleFavorite() {
           <p class="secondary">
             {{ sku?.stock ? `当前可售 ${sku.stock} 件` : "当前规格暂时售罄" }}
           </p>
+          <RouterLink
+            v-if="product.active && !sku?.stock"
+            class="text-link"
+            :to="{
+              path: '/products',
+              query: { category: product.categoryId, stock: '1' },
+            }"
+            >查看同类有货商品</RouterLink
+          >
         </div>
         <div class="quantity-row">
           <span>数量</span>
@@ -240,7 +249,10 @@ async function toggleFavorite() {
           </button>
         </div>
         <ActionNotice :error="error" :notice="notice" /><RouterLink
-          :to="{ path: '/support', query: { productId: product.id } }"
+          :to="{
+            path: '/support',
+            query: { productId: product.id, skuId: sku?.id },
+          }"
           class="detail-ask"
           ><MessageCircle :size="20" /><span>这件适合我吗？问问购物伙伴</span
           ><ArrowUpRight :size="18"
@@ -253,7 +265,7 @@ async function toggleFavorite() {
           </details>
           <details>
             <summary>配送与收货</summary>
-            <p>
+            <p v-if="loaded">
               {{
                 production
                   ? "配送费按收货省份和配送规则核算，以结算页报价为准。商家寄件后登记实际运单，可在订单详情查看物流。"
@@ -263,7 +275,7 @@ async function toggleFavorite() {
           </details>
           <details>
             <summary>退换与售后</summary>
-            <p>
+            <p v-if="loaded">
               {{
                 production
                   ? "已付款订单可以申请售后。未发货订单审核后发起渠道退款，已发货订单需退货确认后退款；以渠道最终结果为准。"

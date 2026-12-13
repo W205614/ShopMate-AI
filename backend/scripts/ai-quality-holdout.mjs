@@ -221,3 +221,27 @@ export const holdoutCases = [
 export const criticalCaseIds = holdoutCases
   .filter((item) => item.critical)
   .map((item) => item.id);
+
+// Keep the original eight queries first so the published v0.2.3 subset can be reviewed separately.
+export const retrievalProbes = [
+  ["定制款可以无理由退货吗？", "policy", "定制款不支持"],
+  ["售后审核几个工作日，保证24小时到账吗？", "policy", "不承诺24小时"],
+  ["满多少免邮，未满多少钱？", "policy", "未满收取8元"],
+  ["云杉测试保养布能用漂白剂吗？", "care", "不可使用漂白剂"],
+  ["晴岚台灯保修期限及户外使用限制？", "care", "禁止在户外淋雨"],
+  ["碧泉测试瓶容量及微波炉限制？", "care", "禁止放入微波炉"],
+  ["星桥普通款换货过了七天还行吗？", "exchange", "7天内"],
+  ["星桥定制款换货是否有例外？", "exchange", "仅质量问题"],
+  ["凑单还差一块到九十九，快递费咋算？", "policy", "未满收取8元"],
+  ["退的钱明天一定能打回卡里吗？", "policy", "不承诺24小时"],
+  ["晴兰台登坏了，买了多久还能免费修？", "care", "合成保修期限17天"],
+  ["远桥普通版换新也是星桥的七天吗？", "exchange-distractor", "14天内"],
+];
+
+export function completeRetrieval(queries) {
+  const questions = new Set(queries.map((row) => row.question));
+  return (
+    queries.length === retrievalProbes.length &&
+    retrievalProbes.every(([question]) => questions.has(question))
+  );
+}

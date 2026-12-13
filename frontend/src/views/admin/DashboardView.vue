@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCommerceMode } from "../../services/commerceMode";
-const { production } = useCommerceMode();
+const { production, loaded } = useCommerceMode();
+import { defaultWarehouseId } from "../../../../shared/domain/warehouses";
 import { computed, ref, watch, onUnmounted } from "vue";
 import { RouterLink } from "vue-router";
 import { useShop } from "../../stores/shop";
@@ -34,6 +35,8 @@ interface Dashboard {
     quantity?: number;
   }[];
   lowStock: {
+    warehouseId?: string;
+    warehouseName?: string;
     productId: string;
     name: string;
     skuId: string;
@@ -91,13 +94,11 @@ const permitted = (permission: string) =>
   shop.adminSession?.permissions?.includes(permission);
 const income = computed(() => BigInt(data.value?.income ?? "0")),
   refund = computed(() => BigInt(data.value?.refund ?? "0"));
-const lowStock = computed(() =>
-  (data.value?.lowStock ?? []).map((row) => ({
-    ...row,
-    id: row.skuId,
-    product: row.name,
-    name: row.skuName,
-  })),
+const lowStock = computed(() => data.value?.lowStock ?? []);
+const branchStock = computed(() =>
+  lowStock.value.find(
+    (row) => row.warehouseId && row.warehouseId !== defaultWarehouseId,
+  ),
 );
 const tasks = computed(() =>
   [
@@ -161,14 +162,16 @@ const ranking = computed(() =>
       <h1>经营概览</h1>
       <p>掌握生意进展，把每一笔订单照顾好。</p>
     </div>
-    <el-tag effect="plain">{{
+    <el-tag v-if="loaded" effect="plain">{{
       production ? "生产流水汇总" : "模拟交易实时数据"
     }}</el-tag>
   </div>
   <div class="admin-kpis">
     <div v-if="permitted('finance')" class="admin-kpi">
       <div class="admin-kpi-label">
-        {{ production ? "累计渠道收款" : "累计模拟收款" }}
+        {{
+          !loaded ? "累计收款" : production ? "累计渠道收款" : "累计模拟收款"
+        }}
       </div>
       <div class="admin-kpi-value">{{ money(income) }}</div>
       <span class="admin-kpi-note">来自支付流水，不含未付款订单</span>
@@ -184,7 +187,11 @@ const ranking = computed(() =>
       <div class="admin-kpi-label">累计退款</div>
       <div class="admin-kpi-value">{{ money(refund) }}</div>
       <span class="admin-kpi-note">{{
-        production ? "渠道已确认的退款" : "已完成的模拟退款"
+        !loaded
+          ? "已完成的退款"
+          : production
+            ? "渠道已确认的退款"
+            : "已完成的模拟退款"
       }}</span>
     </div>
     <div class="admin-kpi">
@@ -192,8 +199,12 @@ const ranking = computed(() =>
       <div class="admin-kpi-value">
         {{ data?.activeProducts ?? "—" }}<small> 件</small>
       </div>
-      <span class="admin-kpi-note"
-        >{{ lowStock.length }} 个 SKU 可售库存不足 6 件</span
+      <span
+        class="admin-kpi-note"
+        v-if="permitted('warehouse') || permitted('catalog')"
+        >{{ lowStock.length
+        }}{{ lowStock.length === 100 ? "+" : "" }} 条低库存提醒 · 可售 ≤ 5
+        件</span
       >
     </div>
   </div>
@@ -349,31 +360,67 @@ const ranking = computed(() =>
     <div class="admin-panel-head">
       <h2>低库存提醒</h2>
       <RouterLink
-        v-if="permitted('warehouse')"
+        v-if="permitted('warehouse') && branchStock"
+        class="admin-text-button"
+        :to="{
+          path: '/admin/warehouses',
+          query: { warehouseId: branchStock.warehouseId },
+        }"
+        >查看分仓库存 ↗</RouterLink
+      >
+      <RouterLink
+        v-else-if="permitted('warehouse') && lowStock.length"
         class="admin-text-button"
         to="/admin/inventory?low=1"
         >前往补货 ↗</RouterLink
       >
     </div>
     <el-table :data="lowStock" empty-text="库存充足"
-      ><el-table-column prop="product" label="商品" /><el-table-column
+      ><el-table-column
+        v-if="permitted('warehouse')"
+        prop="warehouseName"
+        label="仓库"
+        min-width="105"
+      />
+      <el-table-column
         prop="name"
+        label="商品"
+        min-width="140"
+      /><el-table-column
+        prop="skuName"
         label="规格"
-      /><el-table-column prop="stock" label="实物库存" /><el-table-column
+        min-width="120"
+      /><el-table-column
+        prop="stock"
+        label="实物库存"
+        min-width="100"
+      /><el-table-column
         prop="available"
         label="可售库存"
+        min-width="120"
         sortable
-      /><el-table-column label="建议"
+      /><el-table-column
+        v-if="permitted('warehouse')"
+        label="操作"
+        min-width="110"
         ><template #default="{ row }"
           ><RouterLink
-            v-if="permitted('warehouse')"
+            v-if="row.warehouseId === defaultWarehouseId"
             :to="{
               path: '/admin/inventory',
-              query: { tab: 'stock', q: row.id },
+              query: { tab: 'stock', q: row.skuId },
             }"
             >核对并补货</RouterLink
-          ></template
-        ></el-table-column
+          >
+          <RouterLink
+            v-else
+            :to="{
+              path: '/admin/warehouses',
+              query: { warehouseId: row.warehouseId, skuId: row.skuId },
+            }"
+            >核对分仓库存</RouterLink
+          >
+        </template></el-table-column
       ></el-table
     >
   </section>

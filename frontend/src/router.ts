@@ -183,7 +183,7 @@ const router = createRouter({
         {
           path: "knowledge",
           component: () => import("./views/admin/KnowledgeAdminView.vue"),
-          meta: { title: "FAQ 管理" },
+          meta: { title: "客服知识库" },
         },
         {
           path: "operations",

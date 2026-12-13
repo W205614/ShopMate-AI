@@ -87,7 +87,7 @@ async function toggle(f: Faq) {
 <template>
   <div class="admin-page-head">
     <div>
-      <h1>FAQ 管理</h1>
+      <h1>客服知识库</h1>
       <p>维护常见问答与已核对的文档，让客服回答有据可查。</p>
     </div>
     <el-button type="primary" :disabled="pending" @click="open()"

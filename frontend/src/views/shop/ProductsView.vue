@@ -68,14 +68,22 @@ const chips = computed(() => [
     : []),
   ...(filters.value.inStock ? [{ key: "stock", label: "仅看有货" }] : []),
 ]);
-function update(patch: Record<string, string | undefined>) {
-  const query: LocationQueryRaw = { ...route.query, page: undefined, ...patch };
-  void router.push({
-    path: "/products",
-    query: Object.fromEntries(
-      Object.entries(query).filter(([, value]) => value),
-    ),
-  });
+// Route guards fetch the list before updating route.query. Merge rapid changes
+// into the last submitted filter set, leaving unsubmitted form fields alone.
+let submitted: LocationQueryRaw | undefined;
+async function update(patch: Record<string, string | undefined>) {
+  const query = { ...(submitted ?? route.query), page: undefined, ...patch };
+  submitted = query;
+  try {
+    await router.push({
+      path: "/products",
+      query: Object.fromEntries(
+        Object.entries(query).filter(([, value]) => value),
+      ),
+    });
+  } finally {
+    if (submitted === query) submitted = undefined;
+  }
 }
 function applyPrices() {
   const value = readCatalogueQuery({ min: min.value, max: max.value });

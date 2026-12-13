@@ -5,6 +5,8 @@ import { warehouseApi } from "../src/warehouses";
 import { defaultWarehouseId } from "../../shared/domain/warehouses";
 import { availableStock } from "../src/commerce-rules";
 import { retrieveKnowledge } from "../src/ai/ai-knowledge";
+// @ts-expect-error Native mjs test data shared with the Node evaluation CLI.
+import { retrievalProbes } from "./ai-quality-holdout.mjs";
 
 if (
   process.env.SHOPMATE_ENV !== "acceptance" ||
@@ -110,20 +112,10 @@ try {
       string,
       { id: string; version: number }
     >;
-    const cases = [
-      ["定制款可以无理由退货吗？", "policy", "定制款不支持"],
-      ["售后审核几个工作日，保证24小时到账吗？", "policy", "不承诺24小时"],
-      ["满多少免邮，未满多少钱？", "policy", "未满收取8元"],
-      ["云杉测试保养布能用漂白剂吗？", "care", "不可使用漂白剂"],
-      ["晴岚台灯保修期限及户外使用限制？", "care", "禁止在户外淋雨"],
-      ["碧泉测试瓶容量及微波炉限制？", "care", "禁止放入微波炉"],
-      ["星桥普通款换货过了七天还行吗？", "exchange", "7天内"],
-      ["星桥定制款换货是否有例外？", "exchange", "仅质量问题"],
-    ] as const;
     const chunks = sql.prepare(
       "SELECT id, text FROM ai_knowledge_chunks WHERE document_id=? AND version=?",
     );
-    for (const [question, key, needle] of cases) {
+    for (const [question, key, needle] of retrievalProbes) {
       const { id, version } = documents[key]!;
       const gold = chunks
         .all(id, version)

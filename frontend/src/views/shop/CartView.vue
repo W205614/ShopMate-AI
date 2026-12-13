@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useCommerceMode } from "../../services/commerceMode";
+const { mode } = useCommerceMode();
 import CollectionPager from "../../components/shop/CollectionPager.vue";
 import { computed } from "vue";
 import { useShop } from "../../stores/shop";
@@ -122,15 +124,23 @@ function clearInvalid() {
                 selected: ($event.target as HTMLInputElement).checked,
               })
             "
-          /><RouterLink :to="`/products/${r.item.productId}`"
+          /><RouterLink
+            :to="{
+              path: `/products/${r.item.productId}`,
+              query: { sku: r.item.skuId },
+            }"
             ><img
               :src="r.product?.images[0]"
               :alt="r.product?.name ?? '商品已移除'"
           /></RouterLink>
           <div class="cart-product">
-            <RouterLink :to="`/products/${r.item.productId}`">{{
-              r.product?.name ?? "失效商品"
-            }}</RouterLink>
+            <RouterLink
+              :to="{
+                path: `/products/${r.item.productId}`,
+                query: { sku: r.item.skuId },
+              }"
+              >{{ r.product?.name ?? "失效商品" }}</RouterLink
+            >
             <p class="secondary">{{ r.sku?.name ?? "规格已失效" }}</p>
             <strong>{{ money(r.sku?.price ?? 0) }}</strong>
             <p v-if="!r.product?.active || !r.sku" class="stock-error">
@@ -230,7 +240,12 @@ function clearInvalid() {
           class="button"
           >去结算 <ArrowRight :size="18" /></RouterLink
         ><button v-else class="button" disabled>请选择有库存的商品</button>
-        <p class="secondary">演示交易，不会产生真实付款。</p>
+        <p v-if="mode === 'demo'" class="secondary">
+          演示交易，不会产生真实付款。
+        </p>
+        <p v-else-if="mode === 'production'" class="secondary">
+          结算时将按收货地址、库存和优惠重新报价。
+        </p>
       </aside>
     </div>
     <div v-else class="empty-state">

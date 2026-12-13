@@ -9,6 +9,7 @@ import { getCollectionPage } from "../../services/api";
 import { dateTime } from "../../domain/types";
 import {
   ledgerLabels as labels,
+  ledgerType,
   ledgerMoney,
   sumLedger,
   ledgerCsv,
@@ -18,7 +19,7 @@ import { localDate } from "./useAdmin";
 import { useAdminQuery, useAdminPagination } from "./useAdminList";
 import { canOpenAdminPath } from "../../router";
 import { useCommerceMode } from "../../services/commerceMode";
-const { production } = useCommerceMode();
+const { production, loaded } = useCommerceMode();
 const shop = useShop(),
   filters = useAdminQuery();
 const query = filters.field("q", { replace: true }),
@@ -36,6 +37,13 @@ const query = filters.field("q", { replace: true }),
       if (!v) selectedId.value = "";
     },
   });
+const ledgerScope = computed(() => {
+  if (transactionMode.value === "demo")
+    return production.value ? "历史模拟流水" : "模拟流水";
+  if (transactionMode.value === "production" || production.value)
+    return "生产流水";
+  return "收支流水";
+});
 const range = computed<[string, string] | null>({
   get: (): [string, string] | null =>
     from.value && to.value ? [from.value, to.value] : null,
@@ -186,7 +194,12 @@ async function download() {
       ),
       link = document.createElement("a");
     link.href = url;
-    link.download = "ShopMate-演示流水.csv";
+    const modes = new Set(
+      entries.map((entry) => entry.transactionMode ?? "demo"),
+    );
+    const scope =
+      modes.size !== 1 ? "收支" : modes.has("production") ? "生产" : "模拟";
+    link.download = `ShopMate-${scope}流水.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (error) {
@@ -220,7 +233,7 @@ async function download() {
     <div class="admin-kpi">
       <div class="admin-kpi-label">收款</div>
       <div class="admin-kpi-value">{{ ledgerMoney(sums.payment) }}</div>
-      <span class="admin-kpi-note">已支付的模拟交易</span>
+      <span class="admin-kpi-note">已入账的订单收款</span>
     </div>
     <div class="admin-kpi">
       <div class="admin-kpi-label">退款</div>
@@ -237,11 +250,12 @@ async function download() {
     <div class="admin-toolbar">
       <el-select
         v-if="production"
-        v-model="transactionMode"
+        :model-value="transactionMode || 'production'"
+        @update:model-value="transactionMode = $event"
         aria-label="流水模式"
-        ><el-option value="" label="生产流水" /><el-option
-          value="production"
-          label="生产流水" /><el-option value="demo" label="历史模拟流水"
+        ><el-option value="production" label="生产流水" /><el-option
+          value="demo"
+          label="历史模拟流水"
       /></el-select>
       <el-input
         v-model="query"
@@ -276,13 +290,15 @@ async function download() {
       <el-button
         @click="
           filters.update(
-            { q: '', type: '', from: '', to: '' },
+            { q: '', type: '', from: '', to: '', transactionMode: '' },
             { resetPage: true },
           )
         "
         >重置筛选</el-button
       >
-      <span class="admin-note">{{ total }} 条演示流水</span>
+      <span class="admin-note"
+        >{{ total }} 条{{ loaded ? ledgerScope : "流水" }}</span
+      >
     </div>
     <p v-if="from || to" class="admin-note">
       当前日期：{{ from || "不限" }} 至
@@ -311,12 +327,12 @@ async function download() {
       empty-text="当前范围暂无流水"
     >
       <el-table-column prop="id" label="流水编号" min-width="180" />
-      <el-table-column label="类型" min-width="110"
+      <el-table-column label="类型" min-width="125"
         ><template #default="{ row }"
           ><el-tag
             :type="row.type === 'payment' ? 'success' : 'info'"
             effect="plain"
-            >{{ labels[row.type as keyof typeof labels] }}</el-tag
+            >{{ ledgerType(row) }}</el-tag
           ></template
         ></el-table-column
       >
@@ -377,7 +393,7 @@ async function download() {
       <dt>流水编号</dt>
       <dd>{{ selected.id }}</dd>
       <dt>类型</dt>
-      <dd>{{ labels[selected.type] }}</dd>
+      <dd>{{ ledgerType(selected) }}</dd>
       <dt>金额</dt>
       <dd>{{ ledgerMoney(selected.amount) }}</dd>
       <dt>关联编号</dt>

@@ -18,6 +18,7 @@ services:
       RERANKER_URL: http://provider:18103/rerank
       RERANKER_API_KEY: synthetic-quality-provider
       RERANKER_ENABLED: "true"
+      RERANKER_MODEL: BAAI/bge-reranker-v2-m3
     depends_on:
       provider:
         condition: service_healthy

@@ -466,7 +466,7 @@ export function createSeed(): Database {
     settings: {
       name: "ShopMate",
       slogan: "好物与答案，一起找到。",
-      notice: "业务体验版 · 商品、交易与客服回复均为模拟",
+      notice: "业务体验版 · 支付、物流与退款均为模拟",
     },
   };
 }

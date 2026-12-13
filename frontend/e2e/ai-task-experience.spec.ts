@@ -29,6 +29,12 @@ test("客服任务的商品比较与针对性追问可刷新恢复", async ({ pa
   await expect(page.locator(".message-assistant").last()).toContainText(
     "价格取舍",
   );
+  await expect(
+    page.getByRole("table", { name: "当前商品与在售规格" }),
+  ).toContainText("静听 无线头戴耳机");
+  await expect(
+    page.getByRole("table", { name: "当前商品与在售规格" }),
+  ).toContainText("轻敲 机械键盘");
   await page.reload();
   await expect(page.locator(".message-assistant").last()).toContainText(
     "价格取舍",

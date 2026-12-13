@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCommerceMode } from "../../services/commerceMode";
-const { production } = useCommerceMode();
+const { production, loaded } = useCommerceMode();
 import { computed, ref, watch, onUnmounted, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useShop } from "../../stores/shop";
@@ -391,6 +391,7 @@ async function retryOriginal() {
 }
 async function submit() {
   if (
+    !loaded.value ||
     !quote.value ||
     expired.value ||
     submitting.value ||
@@ -474,6 +475,14 @@ watch(
       <RouterLink to="/orders" class="text-link">查看我的订单</RouterLink>
     </section>
     <div v-else-if="hasSource" class="cart-layout checkout-layout" data-ui>
+      <a
+        v-if="quote && !expired && !stale"
+        class="checkout-jump"
+        href="#checkout-summary"
+      >
+        <span>应付 {{ money(quote.total) }}</span>
+        <span>查看明细与提交 ↓</span>
+      </a>
       <div>
         <section class="checkout-section">
           <div class="section-heading">
@@ -589,7 +598,7 @@ watch(
           >
         </section>
       </div>
-      <aside class="order-summary">
+      <aside class="order-summary" id="checkout-summary">
         <h2>订单金额</h2>
         <template v-if="quote"
           ><div>
@@ -619,7 +628,7 @@ watch(
               new Set(quote.allocations.map((line) => line.warehouseId)).size >
                 1
             "
-            class="secondary"
+            class="dispatch-note"
           >
             商品预计由
             {{
@@ -650,6 +659,7 @@ watch(
             quoting ||
             saving ||
             editing ||
+            !loaded ||
             !quote ||
             expired ||
             stale ||
@@ -666,11 +676,11 @@ watch(
         >
           {{ quoting ? "正在更新报价…" : "重新获取报价" }}
         </button>
-        <p class="secondary">
+        <p v-if="loaded" class="secondary">
           {{
             production
               ? "请在下单后30分钟内付款。超时后将核对渠道关单结果，再释放库存预占。"
-              : "下单后 30 分钟内完成模拟支付。最终库存由服务端在付款时校验。"
+              : "下单时预占库存，请在 30 分钟内完成模拟支付。"
           }}
         </p>
       </aside>

@@ -219,7 +219,7 @@ async function request() {
           <p v-if="order.afterSaleDays" class="secondary">
             本单确认收货后
             {{ order.afterSaleDays }}
-            天内可新申请售后（演示规则）；已受理申请继续处理。
+            天内可新申请售后。已受理的申请会继续处理。
           </p>
           <p v-if="order.refundedAmount" class="commerce-amount-note">
             已退款 {{ money(order.refundedAmount) }}，剩余实付
@@ -238,7 +238,9 @@ async function request() {
           <h2>订单进度</h2>
           <ol class="commerce-timeline">
             <li v-for="(event, index) in order.events" :key="index">
-              <strong>{{ eventLabel(event.action) }}</strong
+              <strong>{{
+                eventLabel(event.action, order.transactionMode)
+              }}</strong
               ><span v-if="event.note"> · {{ event.note }}</span
               ><time
                 >{{ dateTime(event.at) }} ·

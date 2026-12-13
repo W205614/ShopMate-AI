@@ -32,8 +32,9 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:?Set the real upstream LLM credential}
       EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:?Set the real embedding endpoint}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:?Set the real embedding credential}
-      RERANKER_URL: ${RERANKER_URL:?Set the real reranker endpoint}
-      RERANKER_API_KEY: ${RERANKER_API_KEY:?Set the real reranker credential}
+      RERANKER_MODEL: ${RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      RERANKER_URL: ${RERANKER_URL:-https://api.siliconflow.cn/v1/rerank}
+      RERANKER_API_KEY: ${RERANKER_API_KEY:-}
     volumes:
       - ${AI_ACCEPTANCE_BUDGET_PATH:?Set a persistent dedicated ledger directory}:/app/acceptance-budget
     ports:

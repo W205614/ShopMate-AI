@@ -1,6 +1,19 @@
 import type { Conversation, Product, Order } from "../domain/types";
 import { request } from "./repository";
 
+// Keep free-form questions out of URLs, login redirects and persistent storage.
+let guide: { id: string; owner: string; question: string } | undefined;
+export function prepareGuide(owner: string, question: string) {
+  guide = { id: crypto.randomUUID(), owner, question };
+  return guide.id;
+}
+export function takeGuide(id: string, user: string) {
+  if (guide?.id !== id) return;
+  const draft = guide;
+  guide = undefined;
+  if (!draft.owner || draft.owner === user) return draft.question;
+}
+
 export interface SupportRun {
   id: string;
   status: "queued" | "running" | "completed" | "failed" | "cancelled";

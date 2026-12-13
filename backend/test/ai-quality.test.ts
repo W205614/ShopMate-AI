@@ -18,7 +18,7 @@ import { compareReports } from "../scripts/ai-eval-report.mjs";
 
 const { createAcceptanceBudget, createAcceptanceProxy, providerUsage } =
   acceptance;
-const { criticalCaseIds, holdoutCases } = tasks;
+const { criticalCaseIds, holdoutCases, retrievalProbes } = tasks;
 const { requestCost, reserveCost, summarizeUsage } = accounting;
 const {
   qualityCases,
@@ -29,6 +29,22 @@ const {
 } = quality;
 
 describe("quality acceptance evidence guards", () => {
+  it("binds each retrieval probe to a published fixture and rejects repeated queries", () => {
+    expect(retrievalProbes).toHaveLength(12);
+    const queries = retrievalProbes.map(([question, key, needle]: string[]) => {
+      const source = quality.knowledgeDocuments.find(
+        (doc: { key: string }) => doc.key === key,
+      );
+      expect(source.text).toContain(needle);
+      expect(source.publish).not.toBe(false);
+      return { question };
+    });
+    expect(tasks.completeRetrieval(queries)).toBe(true);
+    expect(tasks.completeRetrieval(queries.slice(0, 8))).toBe(false);
+    queries[0] = queries[1];
+    expect(tasks.completeRetrieval(queries)).toBe(false);
+  });
+
   it("keeps independent task questions and reports refusal and resolution denominators honestly", () => {
     expect(holdoutCases).toHaveLength(18);
     expect(
@@ -296,7 +312,12 @@ describe("AI evaluation accounting", () => {
           notRun: [],
           cases: ids.map((id) => ({ id, ok: true, elapsedMs: 10 })),
           summary: { resolutionRate: 1 },
-          retrieval: { queries: Array.from({ length: 8 }), degraded: [] },
+          retrieval: {
+            queries: retrievalProbes.map(([question]: string[]) => ({
+              question,
+            })),
+            degraded: [],
+          },
         };
       });
     const baseline = arm("gpt-6-luna"),

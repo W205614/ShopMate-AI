@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCommerceMode } from "../../services/commerceMode";
-const { production } = useCommerceMode();
+const { production, loaded } = useCommerceMode();
 import { computed, onMounted, ref, reactive, watch } from "vue";
 import { useShop } from "../../stores/shop";
 import { api } from "../../services/api";
@@ -61,6 +61,9 @@ const eligibleLines = computed(
 );
 const shippingOrder = computed(() =>
   shop.db.orders.find((order) => order.id === form.id),
+);
+const channelShipment = computed(
+  () => shippingOrder.value?.transactionMode === "production",
 );
 const shippingWarehouses = computed(() => [
   ...new Set(
@@ -193,7 +196,7 @@ async function submit() {
             })),
         });
       },
-      production.value ? "发货信息已登记" : "模拟发货已完成",
+      channelShipment.value ? "发货信息已登记" : "模拟发货已完成",
     )
   )
     ship.value = false;
@@ -236,7 +239,11 @@ async function submitReassignment() {
       <p>从付款到收货，跟进每一笔订单。</p>
     </div>
     <el-tag effect="plain">{{
-      production ? "请登记真实运单" : "物流为模拟信息"
+      !loaded
+        ? "发货前请核对订单"
+        : production
+          ? "请登记真实运单"
+          : "物流为模拟信息"
     }}</el-tag>
   </div>
   <section class="admin-panel">
@@ -463,7 +470,9 @@ async function submitReassignment() {
       <h3>已记录的订单进度</h3>
       <ol v-if="selected.events.length" class="commerce-timeline">
         <li v-for="(event, index) in selected.events" :key="index">
-          <strong>{{ eventLabel(event.action) }}</strong
+          <strong>{{
+            eventLabel(event.action, selected.transactionMode)
+          }}</strong
           ><span v-if="event.note"> · {{ event.note }}</span
           ><time
             >{{ dateTime(event.at) }} ·
@@ -569,14 +578,14 @@ async function submitReassignment() {
     ></el-dialog
   ><el-dialog
     v-model="ship"
-    :title="production ? '登记发货' : '模拟发货'"
+    :title="channelShipment ? '登记发货' : '模拟发货'"
     width="480px"
     :close-on-click-modal="!pending"
     :close-on-press-escape="!pending"
     :show-close="!pending"
     ><el-alert
       :title="
-        production
+        channelShipment
           ? '请在线下完成寄件，再录入实际承运商与单号。'
           : '仅更新演示状态，不会向物流公司创建运单。'
       "
@@ -611,7 +620,7 @@ async function submitReassignment() {
         ><el-input
           v-model="form.tracking"
           :placeholder="
-            production ? '输入实际物流单号' : '输入演示物流单号'
+            channelShipment ? '输入实际物流单号' : '输入演示物流单号'
           " /></el-form-item></el-form
     ><template #footer
       ><el-button :disabled="pending" @click="ship = false">取消</el-button
@@ -620,7 +629,7 @@ async function submitReassignment() {
         :loading="pending"
         :disabled="busy"
         @click="submit"
-        >{{ production ? "确认登记发货" : "确认模拟发货" }}</el-button
+        >{{ channelShipment ? "确认登记发货" : "确认模拟发货" }}</el-button
       ></template
     ></el-dialog
   >

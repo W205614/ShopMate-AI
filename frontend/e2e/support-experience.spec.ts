@@ -36,6 +36,45 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
+test("从商品页带入选中规格且不自动发送", async ({ page }) => {
+  await page.goto("/products/p01?sku=p01-s2");
+  await page.getByRole("link", { name: /问问购物伙伴/ }).click();
+  await expect(page.getByLabel("输入咨询内容")).toHaveValue(
+    /静听 无线头戴耳机.*深灰 \/ 标准版/,
+  );
+  await expect(page.locator(".message-user")).toHaveCount(0);
+  await page.getByLabel("输入咨询内容").fill("这款有货吗？");
+  await page.getByRole("button", { name: "发送消息" }).click();
+  await expect(page.locator(".message-user").last()).toHaveText(/这款有货吗/);
+  await expect(page.getByLabel("输入咨询内容")).toHaveValue("");
+});
+test("读取客服配置时新建咨询不会把消息发回旧会话", async ({ page }) => {
+  const oldId = await action(page, "createConversation", { productId: "p01" });
+  const config = Promise.withResolvers<void>();
+  await page.route("**/api/support/config", async (route) => {
+    await config.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/support");
+    await expect(page).toHaveURL(new RegExp(`conversationId=${oldId}`));
+    await page.getByRole("button", { name: "新建咨询" }).click();
+    await expect(page).not.toHaveURL(new RegExp(`conversationId=${oldId}`));
+    const nextId = new URL(page.url()).searchParams.get("conversationId");
+    expect(nextId).toBeTruthy();
+    config.resolve();
+    await page.getByLabel("输入咨询内容").fill("咨询新商品");
+    await page.getByRole("button", { name: "发送消息" }).click();
+    await expect(page.locator(".message-user").last()).toHaveText(/咨询新商品/);
+    expect(
+      (await conversation(page, oldId)).messages.some(
+        (message: { role: string }) => message.role === "user",
+      ),
+    ).toBe(false);
+  } finally {
+    config.resolve();
+  }
+});
 async function expiringProposal(page: Page) {
   const id = await action(page, "createConversation", { productId: "p01" }),
     chat = await conversation(page, id),
@@ -72,7 +111,7 @@ async function expiringProposal(page: Page) {
   ).toHaveText("客服提示");
   await expect(
     page.getByRole("button", { name: "确认加购", exact: true }),
-  ).toBeVisible();
+  ).toBeInViewport();
   return { reads: () => reads, mutations: () => mutations };
 }
 

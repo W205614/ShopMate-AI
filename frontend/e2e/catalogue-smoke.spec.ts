@@ -14,7 +14,13 @@ test("部署后的公开目录可浏览筛选且不修改业务数据", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(page.locator(".sheet-frame")).toHaveCount(active.length);
+  await expect(page.locator(".sheet-frame")).toHaveCount(
+    Math.min(12, active.length),
+  );
+  if (active.length)
+    await expect(page.locator(".preview-more")).toContainText(
+      `全店共 ${active.length} 件`,
+    );
   if (category) {
     const expected = active.filter((p) => p.categoryId === category.id);
     const button = page
@@ -24,7 +30,9 @@ test("部署后的公开目录可浏览筛选且不修改业务数据", async ({
         exact: true,
       });
     await button.click();
-    await expect(page.locator(".sheet-frame")).toHaveCount(expected.length);
+    await expect(page.locator(".sheet-frame")).toHaveCount(
+      Math.min(12, expected.length),
+    );
     await page
       .getByRole("link", { name: `查看${category.name}`, exact: true })
       .click();

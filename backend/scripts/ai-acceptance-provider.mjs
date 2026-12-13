@@ -302,6 +302,11 @@ if (
     maxRequests > 100
   )
     throw Error("INVALID_ACCEPTANCE_BUDGET");
+  if (
+    !["gpt-6-luna", "gpt-6-sol"].includes(process.env.RERANKER_MODEL) &&
+    !process.env.RERANKER_API_KEY
+  )
+    throw Error("ACCEPTANCE_RERANKER_KEY_REQUIRED");
   const batch = process.env.AI_ACCEPTANCE_LEDGER_BATCH;
   if (!batch) throw Error("ACCEPTANCE_EXPERIMENT_BATCH_REQUIRED");
   const budget = createAcceptanceBudget(file, {

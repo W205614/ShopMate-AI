@@ -29,6 +29,21 @@ it("导出保留BOM和完整整数分，同时转义引号换行及公式前缀"
   expect(csv).toContain('"\' =SUM(1,2)\n""说明"""');
   expect(csv).toContain('"历史仅关联 SKU，无法定位单次变动"');
 });
+it("同一份流水按每条记录标明渠道和模拟收退款，旧记录沿用演示模式", () => {
+  const csv = ledgerCsv(
+    [
+      { ...row, id: "p1", type: "payment", transactionMode: "production" },
+      { ...row, id: "r1", type: "refund", transactionMode: "production" },
+      { ...row, id: "p2", type: "payment", transactionMode: "demo" },
+      { ...row, id: "r2", type: "refund" },
+    ],
+    (at) => at,
+  );
+  expect(csv).toContain('"p1","渠道收款"');
+  expect(csv).toContain('"r1","渠道退款"');
+  expect(csv).toContain('"p2","模拟收款"');
+  expect(csv).toContain('"r2","模拟退款"');
+});
 it("只使用精确库存关联，不猜测旧SKU或丢失的变动", () => {
   const db = {
     orders: [{ id: "order1" }],

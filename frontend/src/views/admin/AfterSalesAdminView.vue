@@ -228,7 +228,7 @@ async function action(
       <h1>售后管理</h1>
       <p>有进度、有说明，让售后处理更透明。</p>
     </div>
-    <el-tag effect="plain">{{
+    <el-tag v-if="loaded" effect="plain">{{
       production ? "渠道退款以最终结果为准" : "退款为模拟"
     }}</el-tag>
   </div>
@@ -450,7 +450,7 @@ async function action(
                   ? "用户"
                   : "系统"
             }}</time
-          >{{ eventLabel(event.action)
+          >{{ eventLabel(event.action, selectedOrder?.transactionMode)
           }}<span v-if="event.note"> · {{ event.note }}</span>
         </li>
       </ul></template

@@ -92,10 +92,40 @@ async function channelPayments(client: APIRequestContext, orderId: string) {
   };
 }
 
+async function checkModeRecovery(page: Page) {
+  await post(page.request, "/api/actions/addCart", {
+    args: ["p01", "p01-s1", 1],
+    requestId: crypto.randomUUID(),
+  });
+  await page.goto("/cart");
+  await expect(
+    page.getByText("结算时将按收货地址、库存和优惠重新报价。"),
+  ).toBeVisible();
+  await expect(page.getByText(/演示交易|不会产生真实付款/)).toHaveCount(0);
+  await page.route(
+    "**/api/production/config",
+    (route) => route.fulfill({ status: 503, json: { message: "暂时不可用" } }),
+    { times: 1 },
+  );
+  await page.goto("/checkout?productId=p01&skuId=p01-s1&quantity=1");
+  await expect(page.getByText(/报价有效至/)).toBeVisible();
+  const submit = page.getByRole("button", { name: "提交订单", exact: true });
+  await expect(submit).toBeDisabled();
+  await expect(page.getByText(/模拟支付/)).toHaveCount(0);
+  await page.getByRole("button", { name: "重新读取交易模式" }).click();
+  await expect(submit).toBeEnabled();
+  await expect(page.getByText(/超时后将核对渠道关单结果/)).toBeVisible();
+  await page.goto("/products/p01");
+  await expect(page.locator(".detail-info h1")).toBeVisible();
+  await expect(page.getByText(/图片与规格为演示素材/)).toHaveCount(0);
+}
+
 test("desktop channel checkout survives refresh, switches only after closure and completes a pending refund", async ({
   page,
 }) => {
   const orderId = await registerAndOrder(page);
+  await test.step("生产模式读取失败时保留报价，重试成功后才能下单", () =>
+    checkModeRecovery(page));
   const historicalResponse = await page.request.post(
     `/__acceptance/control/orders/${orderId}/legacy-copy`,
     { headers: control },
@@ -208,6 +238,9 @@ test("desktop channel checkout survives refresh, switches only after closure and
   ).toBeVisible();
   await page.goto(`/after-sales?id=${saleId}`);
   await expect(page.getByText(/原支付宝渠道.*渠道已确认退款/)).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(
+    /模拟付款|模拟退款|演示规则/,
+  );
 
   await test.step("取消渠道待付款订单后各入口显示关单中，晚到付款以渠道结果为准", async () => {
     const orderId = await placeOrder(page);

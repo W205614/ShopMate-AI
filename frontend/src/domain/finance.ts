@@ -1,10 +1,15 @@
 import type { Database, LedgerEntry } from "./types";
 import { money } from "./types";
 export const ledgerLabels = {
-  payment: "模拟收款",
-  refund: "模拟退款",
+  payment: "收款",
+  refund: "退款",
   purchase: "采购支出",
 };
+export function ledgerType(entry: LedgerEntry) {
+  const channel = entry.transactionMode === "production";
+  if (entry.type === "purchase") return channel ? "采购支出" : "模拟采购支出";
+  return (channel ? "渠道" : "模拟") + ledgerLabels[entry.type];
+}
 export function sumLedger(rows: LedgerEntry[]) {
   const sums = { payment: 0n, refund: 0n, purchase: 0n };
   for (const row of rows) sums[row.type] += BigInt(row.amount);
@@ -38,7 +43,7 @@ export function ledgerCsv(
     ],
     ...rows.map((l) => [
       l.id,
-      ledgerLabels[l.type],
+      ledgerType(l),
       ledgerAmount(l.amount),
       l.reference,
       l.note,

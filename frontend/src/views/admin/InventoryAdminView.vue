@@ -300,7 +300,12 @@ async function save() {
   <div class="admin-page-head">
     <div>
       <h1>库存管理</h1>
-      <p>每一次库存变化，都有迹可循。</p>
+      <p>
+        SKU 库存与调整仅限默认仓。其他仓库请前往
+        <RouterLink class="admin-text-button" to="/admin/warehouses"
+          >多仓履约</RouterLink
+        >。
+      </p>
     </div>
     <el-tag effect="plain">低库存：可售库存 ≤ 5</el-tag>
   </div>

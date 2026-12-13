@@ -2,7 +2,7 @@
 import DeliveryProvinceField from "../../components/shop/DeliveryProvinceField.vue";
 import { addressProvince } from "../../../../shared/domain/delivery-province";
 import CollectionPager from "../../components/shop/CollectionPager.vue";
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter, type LocationQuery } from "vue-router";
 import { useShop } from "../../stores/shop";
 import { api } from "../../services/api";
@@ -21,21 +21,13 @@ import { reviewWriteReason } from "../../domain/reviewWriteState";
 import { reviewState, reviewLabels } from "../../../../shared/domain/reviews";
 import "../../styles/account-commerce.css";
 import AccountSecurityPanel from "../../components/production/AccountSecurityPanel.vue";
-import { productionApi } from "../../services/production";
+import { useCommerceMode } from "../../services/commerceMode";
 
 const shop = useShop(),
   route = useRoute(),
   router = useRouter();
-const productionMode = ref(false),
-  productionError = ref("");
-onMounted(async () => {
-  try {
-    productionMode.value =
-      (await productionApi.capabilities()).mode === "production";
-  } catch {
-    productionError.value = "扩展账号安全状态无法读取，请刷新后重试。";
-  }
-});
+const { production: productionMode, error: productionError } =
+  useCommerceMode();
 const sections = [
   ["overview", "我的收藏"],
   ["addresses", "收货地址"],

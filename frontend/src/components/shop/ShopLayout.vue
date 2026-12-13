@@ -13,7 +13,7 @@ import {
 } from "lucide-vue-next";
 import { queryText } from "../../domain/catalogue";
 import { useShop } from "../../stores/shop";
-import { productionApi } from "../../services/production";
+import { useCommerceMode } from "../../services/commerceMode";
 import { request } from "../../services/repository";
 import "../../styles/shop.css";
 const shop = useShop(),
@@ -21,7 +21,7 @@ const shop = useShop(),
   router = useRouter(),
   search = ref(queryText(route.query.q)),
   menu = ref(false);
-const mode = ref<"demo" | "production" | null>(null);
+const { mode, error: modeError, retry } = useCommerceMode();
 const unread = ref<number | null>(null);
 let unreadRequest = 0;
 let unreadTimer: number | undefined;
@@ -50,14 +50,9 @@ watch(
   { immediate: true },
 );
 watch([() => route.fullPath, () => shop.db.revision], () => void loadUnread());
-onMounted(async () => {
+onMounted(() => {
   unreadTimer = window.setInterval(loadUnread, 15000);
   document.addEventListener("visibilitychange", loadUnread);
-  try {
-    mode.value = (await productionApi.capabilities()).mode;
-  } catch {
-    mode.value = null;
-  }
 });
 onUnmounted(() => {
   unreadRequest++;
@@ -132,7 +127,15 @@ function submit() {
       ><RouterLink to="/orders">我的订单</RouterLink
       ><RouterLink to="/support">购物伙伴</RouterLink>
     </nav>
-    <main id="main"><RouterView /></main>
+    <main id="main">
+      <div v-if="modeError" class="page-wrap action-error" role="alert">
+        无法读取交易模式，暂时无法提交新订单。
+        <button type="button" class="text-link" @click="retry">
+          重新读取交易模式
+        </button>
+      </div>
+      <RouterView />
+    </main>
     <footer class="shop-footer">
       <div class="footer-top">
         <p>从选购到收货，<br />有问题，随时问。</p>

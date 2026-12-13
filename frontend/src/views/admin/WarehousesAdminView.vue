@@ -12,6 +12,7 @@ import type {
   WarehouseStock,
 } from "../../../../shared/domain/warehouses";
 import { useAdminAction } from "./useAdmin";
+import { useAdminQuery } from "./useAdminList";
 
 type Stock = WarehouseStock & {
   product: string;
@@ -38,7 +39,15 @@ const data = ref<{
   assignments: [],
 });
 const people = ref<Staff[]>([]);
-const warehouseId = ref("");
+const filters = useAdminQuery();
+const requestedWarehouse = filters.field("warehouseId");
+const skuId = filters.field("skuId");
+const warehouseId = computed({
+  get: () => requestedWarehouse.value || data.value.warehouses[0]?.id || "",
+  set: (id: string) => {
+    void filters.update({ warehouseId: id, skuId: "" });
+  },
+});
 const query = ref("");
 const target = ref("");
 const transferQuantities = reactive<Record<string, number>>({});
@@ -69,7 +78,10 @@ const stocks = computed(() =>
   data.value.stocks.filter(
     (stock) =>
       stock.warehouseId === warehouseId.value &&
-      `${stock.product} ${stock.sku}`.includes(query.value.trim()),
+      (!skuId.value || stock.skuId === skuId.value) &&
+      `${stock.product} ${stock.sku} ${stock.skuId}`.includes(
+        query.value.trim(),
+      ),
   ),
 );
 const label = (id: string) =>
@@ -82,7 +94,6 @@ const transferStatus = {
 };
 async function refresh() {
   data.value = await request("/api/admin/warehouses");
-  if (!current.value) warehouseId.value = data.value.warehouses[0]?.id ?? "";
 }
 onMounted(() =>
   run(async () => {
@@ -91,7 +102,7 @@ onMounted(() =>
       people.value = (
         await request<{ items: Staff[] }>("/api/admin/staff")
       ).items.filter((staff) => staff.staffRole === "warehouse");
-  }),
+  }, ""),
 );
 function edit(warehouse?: Warehouse) {
   Object.assign(form, {
@@ -261,18 +272,32 @@ async function saveReceipt() {
       <el-input
         v-model="query"
         aria-label="筛选库存"
-        placeholder="商品或规格"
+        placeholder="商品、规格或 SKU 编号"
         clearable
       />
       <el-button v-if="owner && current" :disabled="busy" @click="edit(current)"
         >编辑仓库</el-button
       >
     </div>
+    <el-alert
+      v-if="!busy && !current"
+      title="当前仓库不可用，请选择有权限的仓库。"
+      type="warning"
+      :closable="false"
+    />
+    <el-tag v-if="skuId" closable @close="skuId = ''"
+      >已定位 SKU · {{ skuId }}</el-tag
+    >
     <p v-if="current">
       {{ current.acceptsOrders ? "接收新订单" : "停止接收新订单" }} ·
       {{ current.provinces.join("、") || "全部配送区域" }}
     </p>
-    <el-table :data="stocks" empty-text="该仓库暂无库存">
+    <el-table
+      :data="stocks"
+      :empty-text="
+        skuId || query ? '当前仓库没有匹配的库存记录' : '该仓库暂无库存'
+      "
+    >
       <el-table-column prop="product" label="商品" min-width="140" />
       <el-table-column prop="sku" label="规格" min-width="110" />
       <el-table-column prop="onHand" label="在库" />

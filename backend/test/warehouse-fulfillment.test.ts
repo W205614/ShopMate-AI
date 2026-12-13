@@ -123,6 +123,33 @@ it("scopes stock and shipments, settles split-order refunds and reconciles physi
       warehouseId: east.id,
     },
   ]);
+  const ownerDashboard = await (
+    await get("/api/admin/dashboard", "owner")
+  ).json();
+  const forSku = (row: { skuId: string }) => row.skuId === skuId;
+  const warnings = ownerDashboard.lowStock.filter(forSku);
+  expect(warnings).toHaveLength(2);
+  expect(warnings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ warehouseId: defaultWarehouseId, stock: 2 }),
+      expect.objectContaining({
+        warehouseId: east.id,
+        warehouseName: east.name,
+        stock: 2,
+      }),
+    ]),
+  );
+  const staffDashboard = await (
+    await get("/api/admin/dashboard", "east-staff")
+  ).json();
+  expect(staffDashboard.lowStock.filter(forSku)).toMatchObject([
+    { warehouseId: east.id, warehouseName: east.name, available: 2 },
+  ]);
+  expect(
+    staffDashboard.lowStock.every(
+      (row: { warehouseId: string }) => row.warehouseId === east.id,
+    ),
+  ).toBe(true);
   expect(
     (
       await post(

@@ -1,3 +1,30 @@
+.checkout-jump {
+  display: none;
+}
+.checkout-layout .dispatch-note {
+  color: var(--accent);
+  line-height: 1.6;
+  background: white;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+#checkout-summary {
+  scroll-margin-top: 132px;
+}
+@media (max-width: 760px) {
+  .checkout-jump {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    background: var(--soft, #f4f5f7);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+}
 .checkout-layout > * {
   min-width: 0;
 }

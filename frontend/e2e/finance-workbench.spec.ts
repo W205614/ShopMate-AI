@@ -55,6 +55,53 @@ test.beforeEach(async ({ page }) => {
       },
     });
 });
+test("财务表格、明细和 CSV 按交易记录区分渠道与历史模拟流水", async ({
+  page,
+}) => {
+  fixture((db) => {
+    const payment = {
+      type: "payment" as const,
+      amount: 1234,
+      reference: "order-test",
+      note: "流水模式测试",
+      createdAt: new Date().toISOString(),
+    };
+    db.ledger = [
+      { ...payment, id: "real-payment", transactionMode: "production" },
+      {
+        ...payment,
+        type: "refund",
+        id: "real-refund",
+        transactionMode: "production",
+      },
+      { ...payment, id: "legacy-payment" },
+    ];
+  });
+  for (const [mode, label, filename] of [
+    ["production", "渠道收款", "ShopMate-生产流水.csv"],
+    ["demo", "模拟收款", "ShopMate-模拟流水.csv"],
+  ] as const) {
+    await page.goto(`/admin/finance?transactionMode=${mode}`);
+    const row = page.getByRole("row").filter({ hasText: label });
+    await row.getByRole("button", { name: "查看流水" }).click();
+    const detail = page.getByRole("dialog", { name: "流水详情" });
+    await expect(detail).toContainText(label);
+    await detail
+      .getByRole("button", { name: "关闭", exact: true })
+      .last()
+      .click();
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "导出当前 CSV" }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe(filename);
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv).toContain(label);
+    if (mode === "production") {
+      expect(csv).toContain("渠道退款");
+      expect(csv).not.toContain("模拟");
+    } else expect(csv).not.toContain("渠道");
+  }
+});
 test("四页流水的汇总与CSV覆盖全部筛选结果，排序和查询保留URL", async ({
   page,
 }) => {

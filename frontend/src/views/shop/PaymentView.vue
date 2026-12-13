@@ -29,6 +29,7 @@ const expired = computed(
   () => !!order.value?.expiresAt && remaining.value <= 0,
 );
 const title = computed(() => {
+  if (!loaded.value) return "订单付款";
   if (production.value && order.value?.transactionMode !== "production")
     return "历史演示订单";
   if (order.value?.status === "refunded") return "订单已退款";
@@ -61,7 +62,7 @@ async function pay() {
       </h1>
       <p>订单号 {{ order.id }}</p>
       <p class="payment-amount">{{ money(order.total) }}</p>
-      <p class="payment-explanation">
+      <p v-if="loaded" class="payment-explanation">
         {{
           production && order.transactionMode !== "production"
             ? "该订单为历史演示数据，生产环境不提供模拟付款或真实退款。"
@@ -92,6 +93,8 @@ async function pay() {
         v-if="
           order.status === 'pending' &&
           !order.cancelRequested &&
+          loaded &&
+          production &&
           order.transactionMode === 'production'
         "
         :key="order.id"
@@ -103,7 +106,8 @@ async function pay() {
           order.status === 'pending' &&
           !order.cancelRequested &&
           loaded &&
-          !production
+          !production &&
+          order.transactionMode !== 'production'
         "
         class="payment-actions"
       >
@@ -120,6 +124,7 @@ async function pay() {
       </div>
       <p
         v-if="
+          loaded &&
           order.status === 'paid' &&
           !(production && order.transactionMode !== 'production')
         "

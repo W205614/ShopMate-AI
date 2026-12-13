@@ -23,13 +23,14 @@ const asUser = <T>(work: () => T) =>
     { sql, user: { id: "u1", name: "顾客", role: "user" }, admin: null },
     work,
   );
-async function queued(productId?: string) {
+async function queued(
+  productId?: string,
+  question = "请核对退货政策和商品事实",
+) {
   const conversation = await asUser(() =>
     supportApi.createConversation({ productId }),
   );
-  await asUser(() =>
-    supportApi.sendMessage(conversation, "请核对退货政策和商品事实"),
-  );
+  await asUser(() => supportApi.sendMessage(conversation, question));
   return sql
     .prepare(
       "SELECT id,conversation_id FROM support_runs WHERE conversation_id=?",
@@ -89,6 +90,38 @@ it("renders current server product facts instead of false numeric claims from th
   );
   expect(last(run.conversation_id).text).not.toMatch(/1分钱|999999/);
 });
+
+it.each([
+  ["不用报价，仅想了解材料。", undefined, /材质/, /价格|可售库存/],
+  ["只看单价和可售库存即可。", undefined, /价格.*可售库存/, /材质/],
+  ["不要只说材质，我还需要知道价格。", undefined, /材质.*价格/, /价格取舍/],
+  ["我不只看价格，还想看库存。", undefined, /价格.*可售库存/, /价格取舍/],
+  ["只看价格与保修期限", undefined, /材质.*价格/, /价格取舍/],
+  ["只看价格", { focus: ["price", "stock"] }, /价格.*可售库存/, /材质/],
+  [
+    "对比这款商品的规格，只说材质",
+    { productView: "compare" },
+    /商品对比.*价格取舍/s,
+    /可选商品/,
+  ],
+] as const)(
+  "respects explicit product fields without changing other presentations: %s",
+  async (question, presentation, expected, excluded) => {
+    const run = await queued("p08", question);
+    await processSupportRun(sql, String(run.id), async () => ({
+      role: "assistant",
+      content: JSON.stringify({
+        replyKind: "grounded",
+        answer: "这是商品资料。",
+        productIds: ["p08"],
+        presentation,
+      }),
+    }));
+    const answer = last(run.conversation_id);
+    expect(answer.text).toMatch(expected);
+    expect(answer.text).not.toMatch(excluded);
+  },
+);
 
 it("asks only for the specified missing fields while ignoring arbitrary model wording", async () => {
   const run = await queued("p01");

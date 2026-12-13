@@ -21,6 +21,8 @@
 
 ## 版本运行截图
 
+2026-12-13 在隔离环境用 v0.3.0 候选源码和前端构建采集[商城首页](screenshots/v030-storefront.jpg)、[商品对比](screenshots/v030-guide.jpg)、[加购确认](screenshots/v030-confirm.jpg)、[经营概览](screenshots/v030-dashboard.jpg)、[多仓履约](screenshots/v030-warehouse.jpg)和[客服知识库](screenshots/v030-knowledge.jpg)。浏览器直接截取演示商品和合成业务数据，客服消息由自动化测试服务提供。真实模型评测单独进行。
+
 2026-11-10，使用公开 Linux/amd64 v0.1.4 API/Web 镜像（源码 Tag `v0.1.4`，提交 `355ba72d8dbe1ad1e7a6e3210114663e602eb7a0`）在独立 Compose 项目中新建演示数据，实际浏览器采集：
 
 - [商城首页](screenshots/v014-storefront.jpg)：种子商品、分类与浏览入口。

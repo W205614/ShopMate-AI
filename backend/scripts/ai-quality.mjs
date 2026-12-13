@@ -8,7 +8,7 @@ import {
   budgetRecommendationCheck,
   answerHasAmount,
 } from "./ai-quality-cases.mjs";
-import { holdoutCases } from "./ai-quality-holdout.mjs";
+import { completeRetrieval, holdoutCases } from "./ai-quality-holdout.mjs";
 import { priceBook, summarizeUsage } from "./ai-eval-cost.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -473,7 +473,7 @@ try {
     );
     const probes = await fixture("rag", JSON.stringify(documents));
     const queries = probes.filter((line) => line.evaluation === "rag");
-    assert(queries.length === 8, "RAG_PROBES_INCOMPLETE");
+    assert(completeRetrieval(queries), "RAG_PROBES_INCOMPLETE");
     report.retrieval = {
       queries,
       degraded: probes.filter((line) => line.evaluation === "rag_degraded"),

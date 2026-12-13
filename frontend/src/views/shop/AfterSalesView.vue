@@ -68,6 +68,12 @@ const refundStatus = {
   failed: "渠道退款失败，请联系商家核对",
   abnormal: "退款异常，请联系商家核对",
 };
+function saleEvent(action: string, orderId: string) {
+  return eventLabel(
+    action,
+    shop.myOrders.find((order) => order.id === orderId)?.transactionMode,
+  );
+}
 function guidance(sale: AfterSale) {
   const order = shop.myOrders.find((o) => o.id === sale.orderId);
   if (
@@ -124,7 +130,7 @@ function copyAddress(address: string) {
         </ul>
         <p v-if="a.note">处理说明：{{ a.note }}</p>
         <p v-if="a.events.at(-1)" class="secondary">
-          最新进度：{{ eventLabel(a.events.at(-1)!.action) }} ·
+          最新进度：{{ saleEvent(a.events.at(-1)!.action, a.orderId) }} ·
           {{ dateTime(a.events.at(-1)!.at) }}
         </p>
         <p class="action-notice">{{ guidance(a) }}</p>
@@ -249,7 +255,7 @@ function copyAddress(address: string) {
           <summary>处理记录</summary>
           <ol class="commerce-timeline">
             <li v-for="(event, index) in a.events" :key="index">
-              <strong>{{ eventLabel(event.action) }}</strong
+              <strong>{{ saleEvent(event.action, a.orderId) }}</strong
               ><span v-if="event.note"> · {{ event.note }}</span
               ><time
                 >{{ dateTime(event.at) }} ·

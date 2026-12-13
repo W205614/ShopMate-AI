@@ -23,6 +23,7 @@ import {
   requestAfterSaleChange,
 } from "../commerce";
 import { availableStock } from "../commerce-rules";
+import { warehouseAvailability } from "../warehouse-stock";
 import {
   addressProvince,
   deliveryProvinces,
@@ -189,6 +190,10 @@ export function createSupportProposal(
           afterSales: db.afterSales,
           carts: db.carts,
           couponClaims: db.couponClaims,
+          ...(input.kind === "addCart" && {
+            warehouses: db.warehouses,
+            warehouseStocks: db.warehouseStocks,
+          }),
         }) as Database;
         const cancellation = executeChange(simulated, input);
         let summary: string, details: Record<string, unknown>;
@@ -618,10 +623,58 @@ const toolDefinitions = [
   },
 }));
 
+// When the model omits focus, honor explicit field lists, never a negated or partial match.
+function requestedDetailFields(question: string) {
+  const fields = {
+    用途: "description",
+    描述: "description",
+    材质: "material",
+    材料: "material",
+    价格: "price",
+    单价: "price",
+    库存: "stock",
+    可售库存: "stock",
+  } as const;
+  for (const clause of question.split(/[,，。；;！!？?\n]/)) {
+    const marker = clause.search(/[只仅]/);
+    if (marker < 0 || /[不别勿非没无]/.test(clause.slice(0, marker))) continue;
+    const labels = clause
+      .slice(marker)
+      .replace(
+        /^[只仅](?:需要|想|需|要)?(?:告诉我|了解|知道|显示|提供|查看|查询|回答|问|看|查|说)?/,
+        "",
+      )
+      .replace(/(?:就好|即可)$/, "")
+      .split(/和|与|及|、/)
+      .map((label) => label.trim());
+    if (
+      labels.every((label): label is keyof typeof fields =>
+        Object.hasOwn(fields, label),
+      )
+    )
+      return labels.map((label) => fields[label]);
+  }
+}
+
+function availableBySku(db: Database, deliveryProvince?: string) {
+  const quantities = warehouseAvailability(
+    db,
+    undefined,
+    deliveryProvince ? { region: deliveryProvince } : undefined,
+  );
+  const totals = new Map<string, number>();
+  for (const row of db.warehouseStocks!) {
+    const quantity = quantities.get(row.id);
+    if (quantity !== undefined)
+      totals.set(row.skuId, (totals.get(row.skuId) ?? 0) + quantity);
+  }
+  return totals;
+}
+
 function publicProduct(
   db: Database,
   productId: string,
-  deliveryProvince?: string,
+  available: ReadonlyMap<string, number>,
 ) {
   const p = db.products.find((p) => p.id === productId && p.active);
   if (!p) throw new HttpError(404, "商品不存在或已下架");
@@ -634,13 +687,7 @@ function publicProduct(
       id: s.id,
       name: s.name,
       price: s.price,
-      availableStock: availableStock(
-        db,
-        p.id,
-        s.id,
-        undefined,
-        deliveryProvince ? { region: deliveryProvince } : undefined,
-      ),
+      availableStock: available.get(s.id) ?? 0,
     })),
   };
 }
@@ -799,7 +846,11 @@ export async function executeSupportTool(
         .object({ productId: identifier })
         .strict()
         .parse(raw);
-      const p = publicProduct(db, productId, evidence.deliveryProvince);
+      const p = publicProduct(
+        db,
+        productId,
+        availableBySku(db, evidence.deliveryProvince),
+      );
       evidence.products.add(p.id);
       return p;
     }
@@ -824,21 +875,15 @@ export async function executeSupportTool(
             .filter((term) => term.length > 1),
         ]),
       ];
+      const available = availableBySku(db, evidence.deliveryProvince);
+      const categories = new Map(db.categories.map((c) => [c.id, c.name]));
       const matches = db.products
         .filter(
           (p) =>
             p.active &&
             p.skus.some(
               (s) =>
-                availableStock(
-                  db,
-                  p.id,
-                  s.id,
-                  undefined,
-                  evidence.deliveryProvince
-                    ? { region: evidence.deliveryProvince }
-                    : undefined,
-                ) > 0 &&
+                (available.get(s.id) ?? 0) > 0 &&
                 (maxPrice === undefined || s.price <= maxPrice),
             ),
         )
@@ -852,7 +897,7 @@ export async function executeSupportTool(
                 p.subtitle,
                 p.description,
                 p.material,
-                db.categories.find((c) => c.id === p.categoryId)?.name ?? "",
+                categories.get(p.categoryId) ?? "",
               ]
                 .join(" ")
                 .toLowerCase()
@@ -874,7 +919,7 @@ export async function executeSupportTool(
               ? maxPrice
               : Math.min(priorCap, maxPrice ?? priorCap),
           );
-          const product = publicProduct(db, p.id, evidence.deliveryProvince);
+          const product = publicProduct(db, p.id, available);
           if (maxPrice !== undefined)
             product.skus = product.skus.filter(
               (sku) => sku.availableStock > 0 && sku.price <= maxPrice,
@@ -1015,7 +1060,11 @@ async function processBudgetedSupportRun(
     if (c.productId) {
       try {
         verifiedContext.product = withScopedDb(sql, (db) =>
-          publicProduct(db, c.productId!, evidence.deliveryProvince),
+          publicProduct(
+            db,
+            c.productId!,
+            availableBySku(db, evidence.deliveryProvince),
+          ),
         );
         evidence.products.add(c.productId);
       } catch {
@@ -1266,6 +1315,17 @@ async function processBudgetedSupportRun(
             ...new Set([...final.productIds, ...evidence.productCaps.keys()]),
           ].slice(0, 5)
         : final.productIds;
+      if (
+        factual &&
+        productIds.length &&
+        !selecting &&
+        !comparing &&
+        !final.presentation?.focus &&
+        (final.presentation?.productView ?? "details") === "details"
+      ) {
+        const focus = requestedDetailFields(question);
+        if (focus) final.presentation = { ...final.presentation, focus };
+      }
       const presentation =
         final.replyKind === "clarify" &&
         selecting &&
@@ -1286,15 +1346,12 @@ async function processBudgetedSupportRun(
               }
             : final.presentation;
       const products =
-        factual || verifyDeliveryRecommendation
-          ? withScopedDb(sql, (db) =>
-              productIds
+        (factual || verifyDeliveryRecommendation) && productIds.length
+          ? withScopedDb(sql, (db) => {
+              const available = availableBySku(db, evidence.deliveryProvince);
+              return productIds
                 .map((productId) => {
-                  const product = publicProduct(
-                    db,
-                    productId,
-                    evidence.deliveryProvince,
-                  );
+                  const product = publicProduct(db, productId, available);
                   if (
                     evidence.statedBudget !== undefined ||
                     presentation?.productView === "recommend"
@@ -1314,8 +1371,8 @@ async function processBudgetedSupportRun(
                   }
                   return product;
                 })
-                .filter((product) => product.skus.length > 0),
-            )
+                .filter((product) => product.skus.length > 0);
+            })
           : [];
       const owned =
         factual && final.orderId

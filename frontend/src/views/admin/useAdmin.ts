@@ -13,10 +13,11 @@ export function useAdminAction() {
     pending.value = true;
     try {
       await action();
-      ElMessage.success({
-        message: success,
-        customClass: "admin-action-message",
-      });
+      if (success)
+        ElMessage.success({
+          message: success,
+          customClass: "admin-action-message",
+        });
       return true;
     } catch (error) {
       ElMessage.error({

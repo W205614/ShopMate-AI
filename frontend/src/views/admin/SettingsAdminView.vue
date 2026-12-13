@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCommerceMode } from "../../services/commerceMode";
-const { production } = useCommerceMode();
+const { production, loaded } = useCommerceMode();
 import { computed, reactive, ref, watch } from "vue";
 import { useShop } from "../../stores/shop";
 import { api, refreshState } from "../../services/api";
@@ -77,8 +77,8 @@ async function save() {
 <template>
   <div class="admin-page-head">
     <div>
-      <h1>{{ production ? "商城设置" : "演示设置" }}</h1>
-      <p>调整商城信息，了解本次演示的运行范围。</p>
+      <h1>商城设置</h1>
+      <p>维护店铺信息、服务提醒和运营时限。</p>
     </div>
     <el-tag effect="plain">数据版本 {{ shop.db.version }}</el-tag>
   </div>
@@ -145,7 +145,7 @@ async function save() {
     >
   </section>
   <section class="admin-panel admin-settings-panel">
-    <h2>关于这个演示</h2>
+    <h2>运行说明</h2>
     <dl class="admin-detail-list">
       <dt>数据保存</dt>
       <dd>
@@ -159,9 +159,11 @@ async function save() {
       <dt>交易流程</dt>
       <dd>
         {{
-          production
-            ? "支付、退款与物流接入状态请前往生产接入页面核对。采购支出为人工记账，不会自动转账。"
-            : "付款、退款、物流和采购支出均为模拟操作，不产生真实扣款或物流运单。"
+          !loaded
+            ? "正在核对商城运行模式。"
+            : production
+              ? "支付、退款与物流接入状态请前往生产接入页面核对。采购支出为人工记账，不会自动转账。"
+              : "付款、退款、物流和采购支出均为模拟操作，不产生真实扣款或物流运单。"
         }}
       </dd>
       <dt>客服能力</dt>

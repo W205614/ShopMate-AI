@@ -43,7 +43,7 @@
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
-  padding: 24px 18px;
+  padding: 18px 14px;
   z-index: 30;
 }
 .admin-brand {
@@ -51,7 +51,7 @@
   letter-spacing: -1px;
   font-weight: 700;
   color: white !important;
-  margin: 0 14px 24px;
+  margin: 0 14px 16px;
 }
 .admin-brand span {
   display: block;
@@ -63,14 +63,29 @@
 }
 .admin-sidebar nav {
   display: grid;
-  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #505766 transparent;
+  gap: 2px;
+}
+.admin-nav-group {
+  color: #9ba7bd;
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin: 12px 14px 3px;
 }
 .admin-sidebar nav a {
   display: flex;
   align-items: center;
-  padding: 10px 14px;
-  gap: 16px;
+  padding: 7px 14px;
+  gap: 12px;
+  border-radius: 5px;
   transition: background 0.2s;
+}
+.admin-sidebar nav a:focus-visible {
+  outline: 2px solid #abc8ff;
+  outline-offset: -2px;
 }
 .admin-sidebar nav a:hover {
   background: #222936;
@@ -79,20 +94,9 @@
   background: #1a4be0;
   color: white;
 }
-.admin-sidebar small {
-  display: none;
-}
-.nav-mark {
-  font-size: 12px;
-  color: #8e97a8;
-  font-variant-numeric: tabular-nums;
-}
-.selected .nav-mark {
-  color: #d7e0ff;
-}
 .admin-sidebar-bottom {
   margin-top: auto;
-  padding: 28px 14px 0;
+  padding: 16px 14px 0;
   font-size: 13px;
 }
 .admin-sidebar-bottom p {
@@ -122,7 +126,7 @@
 .admin-topbar b {
   font-weight: 500;
 }
-.admin-topbar > div > span:first-child {
+.admin-topbar > div:first-child > span {
   color: #687080;
 }
 .admin-demo-dot:before {
@@ -459,7 +463,11 @@
   color: #78808c;
   margin-top: 5px;
 }
+.admin-chat-body .admin-panel-head {
+  flex-wrap: wrap;
+}
 .admin-chat-body {
+  overflow-wrap: anywhere;
   padding: 20px;
   min-width: 0;
   display: flex;
@@ -605,6 +613,20 @@
     grid-template-columns: 220px minmax(0, 1fr);
   }
 }
+@media (min-width: 761px) and (max-height: 940px) {
+  .admin-sidebar {
+    padding-block: 12px;
+  }
+  .admin-sidebar nav a {
+    padding-block: 5px;
+  }
+  .admin-nav-group {
+    margin-block: 8px 1px;
+  }
+  .admin-sidebar-bottom p {
+    margin-top: 4px;
+  }
+}
 @media (max-width: 760px) {
   .admin-nav-scrim {
     display: block;
@@ -625,6 +647,9 @@
     transform: translateX(0);
     visibility: visible;
   }
+  .admin-sidebar nav a {
+    min-height: 44px;
+  }
   .admin-workspace {
     margin: 0;
   }
@@ -641,7 +666,7 @@
   .admin-topbar > div {
     gap: 10px;
   }
-  .admin-topbar > div > span:first-child,
+  .admin-topbar > div:first-child > span,
   .admin-demo-dot {
     display: none;
   }

@@ -1,10 +1,12 @@
 # ShopMate-AI
 
-ShopMate-AI 是一个中文单店商城。顾客选规格、下单和申请售后，运营人员可以按仓管理库存、调拨、分包发货和退货质检，并按整单核对收退款。默认演示模式使用模拟交易；独立生产模式提供真实支付退款、物流、账号验证与运维接入。默认客服提供 FAQ 和人工回复，也可接入 AI，根据商品、本人订单和已发布的知识回答问题。
+ShopMate-AI 是中文单商家自营商城。顾客可以按预算和收货地区选购商品，一次付款后分包收货。运营人员在同一后台管理商品、仓库、订单、售后和客服。
 
-![v0.1.4 商城首页，可按分类浏览演示商品](docs/screenshots/v014-storefront.jpg)
+![ShopMate-AI 智能导购与商品分类](docs/screenshots/v030-storefront.jpg)
 
-适合希望把商品、交易、售后和客服放在同一套系统中体验或继续开发的读者。订单、权限、库存与金额由确定的业务逻辑处理；AI 在这个基础上查找商品、本人订单和知识，不能自行越权修改交易。
+开启 AI 后，可以在首页输入「预算 500 元，帮我选一副能寄到广东的耳机」。购物伙伴按在售规格、可售库存和配送范围筛选商品，也能查询本人订单和引用商家发布的政策。加购、取消待付款订单和申请售后都需要顾客确认，提交时服务端再次校验业务状态。
+
+默认演示环境使用模拟交易，无需模型密钥即可使用商品搜索、FAQ 和人工客服。生产模式的支付、物流及账号验证需要单独配置并验收。
 
 | 使用方式         | 需要准备                               | 入口                                         |
 | ---------------- | -------------------------------------- | -------------------------------------------- |
@@ -21,11 +23,11 @@ ShopMate-AI 是一个中文单店商城。顾客选规格、下单和申请售�
 ### 2. 获取项目与配置
 
 ```sh
-git clone --branch v0.2.3 https://github.com/W205614/ShopMate-AI.git
+git clone --branch v0.3.0 https://github.com/W205614/ShopMate-AI.git
 cd ShopMate-AI
 ```
 
-使用 v0.2.3 标签中的 Compose 配置和同版本镜像。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。镜像摘要与对应源码附件见 [v0.2.3 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.3)。
+使用 v0.3.0 标签中的 Compose 配置和同版本镜像。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。镜像摘要与对应源码附件见 [v0.3.0 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.3.0)。
 
 在项目根目录复制配置模板。Windows PowerShell：
 
@@ -55,11 +57,11 @@ ls -ldn -- ./backups
 
 已有目录先核对用途和权限，仅按需调整目录本身。Windows Docker Desktop 通常可直接启动。首次备份的可写性和恢复校验见[可靠性与运维](docs/reliability.md#正常运行和观测)。
 
-**使用公开镜像**。`v0.2.3` 标签内的 `.env.example` 仍列出 `v0.2.2` 的镜像示例。在 `.env` 中把 `API_IMAGE` 和 `WEB_IMAGE` 设置为下面的值。公开拉取无需 GitHub 登录。
+**使用公开镜像**。在 `.env` 中取消注释以下两行。公开拉取无需 GitHub 登录。
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.2.3
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.2.3
+API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.3.0
+WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.3.0
 ```
 
 ```sh
@@ -89,11 +91,13 @@ docker compose ps
 2. 完成模拟支付并记下订单号。另开标签页，用刚配置的管理员账号登录后台。在“订单管理”找到订单，填入模拟承运商和单号后发货。运营首页可查看待发货、售后审核和人工接待的超时情况。
 3. 回到商城核对物流并确认收货。若售后需要寄回商品或人工客服需要补充信息，可从置顶的待处理通知进入对应申请或会话。
 
-![v0.1.6 商城按价格和库存筛选后展示匹配的商品规格](docs/screenshots/v016-catalogue.jpg)
+启用 AI 前，请阅读[模型配置与外部数据处理范围](docs/ai-support.md#模型配置)。下图使用隔离实例与合成订单，展示客服回答和操作确认。
 
-开启 AI 客服前，按[模型配置说明](docs/ai-support.md#模型配置)了解会话与知识资料的外部处理范围。顾客可按商品或本人订单发起咨询。选购时可给出用途、预算和配送省份，由服务端核对当前有货且可配送的规格，点击卡片可打开对应规格。加购、取消待付款订单和申请售后均须顾客确认。
+![购物伙伴与商品推荐](docs/screenshots/v030-guide.jpg)
 
-v0.2.3 的 CI 覆盖 40 条协议契约和 18 条独立任务。隔离容器中的真实模型对照记录任务完成率、关键题稳定性、延迟、token 用量和估算费用。本次题集上，GPT-6 Luna 和 Sol 都通过 18/18 道完整任务，Luna 的关键题复跑稳定性和单任务费用占优。结果见 [v0.2.3 评测与验收](docs/releases/release-v0.2.3.md#评测与验收)，复跑与日志汇总见 [AI 质量验证](docs/ai-quality.md)。
+![确认前核对商品、数量与可售库存](docs/screenshots/v030-confirm.jpg)
+
+[版本说明](docs/releases/release-v0.3.0.md)记录本版变化。自动化回归覆盖 40 条协议契约、18 条独立任务和 12 条政策检索查询，复跑方法见 [AI 质量验证](docs/ai-quality.md)。
 
 ### 6. 常见问题
 
@@ -134,9 +138,19 @@ flowchart LR
 
 默认 demo 只需 API 和 Web 两个服务；SQLite 随 API 运行，不需要额外的数据库或 Redis。单写入节点的边界、事务和后台任务见[架构说明](docs/architecture.md)。外部服务虚线表示可选接入，未配置模型时仍能使用商城、FAQ 和人工客服。
 
-![v0.1.4 运营后台的商品与规格库存管理](docs/screenshots/v014-admin-products.jpg)
+### 运营后台
 
-商城首页和商品管理画面来自 v0.1.4 的隔离演示实例，商品筛选画面来自 v0.1.6 公开镜像的隔离实例。截图使用种子商品和合成配置。来源和图片许可见[素材说明](docs/assets.md#版本运行截图)。
+经营概览汇总订单、售后与客服待办。仓库人员可从低库存提醒定位仓库和规格，核对预占、待发和调拨锁定。
+
+![经营概览与运营待办](docs/screenshots/v030-dashboard.jpg)
+
+![多仓履约与库存核对](docs/screenshots/v030-warehouse.jpg)
+
+客服人员可以维护 FAQ，上传政策文档，经人工核对并发布后供客服检索。
+
+![客服知识库与文档发布](docs/screenshots/v030-knowledge.jpg)
+
+截图来源和商品图片许可见[素材说明](docs/assets.md#版本运行截图)。
 
 ## 从哪里读源码
 

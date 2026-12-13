@@ -2,7 +2,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
-import { criticalCaseIds, holdoutCases } from "./ai-quality-holdout.mjs";
+import {
+  completeRetrieval,
+  criticalCaseIds,
+  holdoutCases,
+} from "./ai-quality-holdout.mjs";
 import { priceBook, summarizeUsage } from "./ai-eval-cost.mjs";
 
 const caseIds = holdoutCases.map(({ id }) => id);
@@ -106,7 +110,7 @@ export function compareReports(baseline, candidate) {
     if (
       arm.length !== 3 ||
       !arm[0].retrieval ||
-      arm[0].retrieval.queries.length !== 8
+      !completeRetrieval(arm[0].retrieval.queries)
     )
       throw Error("FULL_AND_TWO_REPEAT_REPORTS_REQUIRED");
     for (const [index, report] of arm.entries()) {

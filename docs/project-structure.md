@@ -7,8 +7,8 @@
 ```text
 ShopMate-AI/
 ├── README.md                 首次部署、能力边界和主要入口
-├── .env.example              配置模板；实际凭据放在被忽略的 .env
-├── .env.production.example   独立 Linux 生产配置模板
+├── .env.example              演示配置模板，实际配置放在 .env
+├── .env.production.example   生产配置模板，实际配置放在 .env.production
 ├── compose.yaml              日常 API/Web 编排
 ├── Dockerfile                前端构建及 Nginx 镜像
 ├── backend/
@@ -136,7 +136,7 @@ Windows 宿主机的 `scripts/retain_latest_backup.py` 验证备份后保留最�
 
 | 路径                                                                                                     | 处理方式                                                                                                                   |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `.env`、其他实际环境配置                                                                                 | 凭据与运行设置，保留且不提交；仓库只提交 `.env.example`                                                                    |
+| `.env`、其他实际环境配置                                                                                 | 凭据与运行设置，保留且不提交；演示和生产模板分别为 `.env.example` 和 `.env.production.example`                             |
 | `backend/data/`                                                                                          | 源码运行的 SQLite、WAL 等业务数据，已忽略；不得当作缓存清理                                                                |
 | `backups/`、自定义 `BACKUP_PATH`/副本目录                                                                | 恢复资产，保留并按备份维护流程管理                                                                                         |
 | Docker 卷 `shopmate-ai_api_data`                                                                         | 日常容器数据库；项目文件整理不删除卷、不执行 `down -v`                                                                     |

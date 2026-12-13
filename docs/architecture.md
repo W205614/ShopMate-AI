@@ -19,7 +19,7 @@ flowchart LR
   DB --> Backup[验证快照与图片恢复集]
 ```
 
-公网仅发布生产入口 80/443。Nginx 只信任固定 Caddy 地址提供的客户端 IP，API 从受控代理取得真实 IP；内部监控接口在入口和 Nginx 均不公开。Caddy 镜像及配置的特定漏洞路径评估由[入口安全门禁](security/production-edge-vex.md)约束，修改镜像、配置或模块后需重新评估。
+公网仅发布生产入口 80/443。Nginx 只信任固定 Caddy 地址提供的客户端 IP，API 从受控代理取得真实 IP；内部监控接口在入口和 Nginx 均不公开。CI 检查 Caddy 的实际配置与代理行为，并对 API、Web 和 HTTPS 入口镜像执行全严重级别扫描，不应用历史 VEX 例外。修改入口依赖、配置或镜像后，按[入口安全说明](security/production-edge-security.md)重新验证。
 
 ## 事务与异步边界
 

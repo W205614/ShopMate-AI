@@ -4,17 +4,63 @@ ShopMate-AI 是中文单商家自营商城。顾客可以按预算和收货地�
 
 ![ShopMate-AI 智能导购与商品分类](docs/screenshots/v030-storefront.jpg)
 
-开启 AI 后，可以在首页输入「预算 500 元，帮我选一副能寄到广东的耳机」。购物伙伴按在售规格、可售库存和配送范围筛选商品，也能查询本人订单和引用商家发布的政策。加购、取消待付款订单和申请售后都需要顾客确认，提交时服务端再次校验业务状态。
-
 默认演示环境使用模拟交易，无需模型密钥即可使用商品搜索、FAQ 和人工客服。生产模式的支付、物流及账号验证需要单独配置并验收。
+
+[快速部署](#快速部署) · [智能导购](#智能导购与-ai-agent) · [测试与质量验证](#测试与质量验证) · [文档导航](docs/README.md) · [v0.3.0 发布说明](docs/releases/release-v0.3.0.md)
+
+## 智能导购与 AI Agent
+
+启用 AI 后，在首页输入「预算 500 元，帮我选一副能寄到广东的耳机」，核对需求后发送。购物伙伴会查询在售规格，按预算和配送地区筛选可售库存。顾客可以继续追问材质、比较价格，或指定规格和数量发起加购。
+
+![购物伙伴对比商品规格与价格](docs/screenshots/v030-guide.jpg)
+
+| 顾客的下一步                   | 购物伙伴和商城如何处理                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 追问商品或订单                 | 结合会话上下文调用商品工具或查询登录顾客本人的订单。服务端根据查询结果展示价格、库存和物流状态。                    |
+| 咨询配送或退换政策             | 对已发布文档使用 SQLite FTS5 关键词检索与向量检索，通过 RRF 融合排名，可选 GPT 或独立服务重排。回答附可核对的来源。 |
+| 加购、取消待付款订单或申请售后 | 顾客先核对确认卡片。确认时服务端重新校验权限和业务状态，重复确认不会重复执行。                                      |
+| 遇到服务故障                   | 向量检索失败时使用关键词结果，重排失败时保留融合顺序。对话生成失败时保留消息，顾客可重试或转人工。                  |
+
+![加购前核对商品、数量与可售库存](docs/screenshots/v030-confirm.jpg)
+
+以上客服截图来自隔离环境，使用合成数据和模拟模型回复。启用真实模型前请阅读[模型配置与外部数据处理范围](docs/ai-support.md#模型配置)。
+
+## 交易与多仓履约
+
+顾客在商品页试算运费，结算时查看预计分包。商城按配送范围分仓预占库存，顾客一次付款后按包裹确认收货。售后可按商品和数量申请，涉及多个退货仓时分别寄回、收货和质检。详见[多仓库存与履约](docs/warehouses.md)。
+
+经营概览汇总订单、售后与客服待办。仓库人员可从低库存提醒定位仓库和规格，核对预占、待发和调拨锁定。
+
+![经营概览与运营待办](docs/screenshots/v030-dashboard.jpg)
+
+![多仓履约与库存核对](docs/screenshots/v030-warehouse.jpg)
+
+客服人员可以维护 FAQ，上传政策文档，经人工核对并发布后供客服检索。
+
+![客服知识库与文档发布](docs/screenshots/v030-knowledge.jpg)
+
+截图来源和商品图片许可见[素材说明](docs/assets.md#版本运行截图)。
+
+## 运行架构
+
+```mermaid
+flowchart LR
+  Browser["顾客 / 运营浏览器"] --> Web["Web：Nginx + Vue 3 / TypeScript"]
+  Web --> API["单 API：Express 5 / Node.js 24"]
+  API --> DB[("SQLite + 本地文件")]
+  API -. "可选 AI 客服与知识索引" .-> AI["模型 / Embedding / Reranker API"]
+  API -. "生产模式另行配置并验收" .-> Providers["支付 / 通知 / 物流 / 对象存储"]
+```
+
+默认 demo 只需 API 和 Web 两个服务；SQLite 随 API 运行，不需要额外的数据库或 Redis。单写入节点的边界、事务和后台任务见[架构说明](docs/architecture.md)。外部服务虚线表示可选接入，未配置模型时仍能使用商城、FAQ 和人工客服。
+
+## 快速部署
 
 | 使用方式         | 需要准备                               | 入口                                         |
 | ---------------- | -------------------------------------- | -------------------------------------------- |
 | 直接体验正式版本 | Git、Docker、Compose；Linux/amd64 镜像 | [公开 Packages 启动](#快速部署)，无需编译    |
 | 修改后自建镜像   | 同上；访问基础镜像与 npm 源            | [源码 Docker 构建](#从源码构建)              |
 | 热更新与调试     | Node.js 24、npm；PDF 功能另需 Poppler  | [宿主源码开发](docs/development.md#本地开发) |
-
-## 快速部署
 
 ### 1. 前置条件
 
@@ -91,19 +137,24 @@ docker compose ps
 2. 完成模拟支付并记下订单号。另开标签页，用刚配置的管理员账号登录后台。在“订单管理”找到订单，填入模拟承运商和单号后发货。运营首页可查看待发货、售后审核和人工接待的超时情况。
 3. 回到商城核对物流并确认收货。若售后需要寄回商品或人工客服需要补充信息，可从置顶的待处理通知进入对应申请或会话。
 
-启用 AI 前，请阅读[模型配置与外部数据处理范围](docs/ai-support.md#模型配置)。下图使用隔离实例与合成订单，展示客服回答和操作确认。
-
-![购物伙伴与商品推荐](docs/screenshots/v030-guide.jpg)
-
-![确认前核对商品、数量与可售库存](docs/screenshots/v030-confirm.jpg)
-
-[版本说明](docs/releases/release-v0.3.0.md)记录本版变化。自动化回归覆盖 40 条协议契约、18 条独立任务和 12 条政策检索查询，复跑方法见 [AI 质量验证](docs/ai-quality.md)。
-
 ### 6. 常见问题
 
 - **启动失败。** 使用 `docker compose logs --tail 100 api web` 查看日志。镜像和配置排查见[开发与运维](docs/development.md)。
-- **端口 18086 已占用。** 按[端口配置](docs/development.md)同时修改 `APP_PORT` 和 `APP_ORIGINS`，访问时使用新端口。
+- **端口 18086 已占用。** 按[端口配置](docs/development.md#切换端口)同时修改 `APP_PORT` 和 `APP_ORIGINS`，访问时使用新端口。
 - **停止或再次启动。** 使用 `docker compose stop` 停止服务，使用 `docker compose up -d --no-build --wait` 再次启动。业务数据在 Docker 卷中，`docker compose down -v` 会删除该卷。版本升级和镜像摘要见[容器分发说明](docs/container-distribution.md)。
+
+## 测试与质量验证
+
+[v0.3.0 发布验收](docs/releases/release-v0.3.0.md#评测与验收)使用合成商品、政策和订单。下表区分模拟模型回归和最终镜像上的真实模型调用。
+
+| 验证项目                                                                       | 首轮                           | 复测  |
+| ------------------------------------------------------------------------------ | ------------------------------ | ----- |
+| [CI 合成回归](https://github.com/W205614/ShopMate-AI/actions/runs/49067641698) | 协议契约 40/40，独立任务 18/18 | —     |
+| 真实模型任务通过数                                                             | 16/18                          | 18/18 |
+| 独立政策查询在前六名命中（Hit@6）                                              | 12/12                          | 12/12 |
+| 独立政策查询发生降级                                                           | 0/12                           | 3/12  |
+
+首轮有两项任务因上游请求失败未通过。复测时，两条独立政策查询改用关键词检索，一条保留融合排序。命中只表示目标片段进入前六名。本次未做独立人工评分，结果不足以证明 GPT 重排提升了排序质量。复跑方法见 [AI 质量验证](docs/ai-quality.md)和[开发指南](docs/development.md#验证命令)。
 
 ## 生产版与外部接入
 
@@ -117,40 +168,11 @@ docker compose ps
 | 图片与恢复           | 本地/S3 存储、显式迁移、快照与图片恢复集、远端上传下载校验        | [存储与备份](docs/integrations.md#图片存储与远端备份) |
 | 经营与运维           | 商家和协议管理、HTTPS、只读监控、告警配置、维护发布与恢复         | [生产部署](docs/production.md)                        |
 
-本地协议与功能验证已完成，真实平台接入按[验收清单](docs/integrations.md#本地验证与实网验收)进行。后台“接入状态”展示配置和运行数据。首次体验见[快速部署](#快速部署)。生产环境使用独立的 `.env.production` 和生产 Compose。
+本地协议与功能验证已完成，真实平台接入按[验收清单](docs/integrations.md#本地验证与实网验收)进行。后台“接入状态”展示配置和运行数据。生产环境使用独立的 `.env.production` 和生产 Compose。
 
 生产用 Caddy 入口随当前版本源码提供。依赖修复、构建与镜像扫描见 [HTTPS 入口安全说明](docs/security/production-edge-security.md)。
 
 微信 H5 支付链接遵循官方五分钟有效期；到期后先查单，再按原支付单号恢复链接，跳转前重新确认状态，详见[H5 链接刷新与限制](docs/integrations.md#h5-支付链接刷新)。
-
-v0.2.0 支持一张订单按同一商家的多个仓库分配商品，顾客一次付款并按包裹确认收货。操作与迁移见[多仓库存与履约](docs/warehouses.md)，范围与验证见 [v0.2.0 发布说明](docs/releases/release-v0.2.0.md)。历次发布可从[文档导航](docs/README.md)查阅。
-
-## 运行架构
-
-```mermaid
-flowchart LR
-  Browser["顾客 / 运营浏览器"] --> Web["Web：Nginx + Vue 3 / TypeScript"]
-  Web --> API["单 API：Express 5 / Node.js 24"]
-  API --> DB[("SQLite + 本地文件")]
-  API -. "可选 AI 客服与知识索引" .-> AI["模型 / Embedding / Reranker API"]
-  API -. "生产模式另行配置并验收" .-> Providers["支付 / 通知 / 物流 / 对象存储"]
-```
-
-默认 demo 只需 API 和 Web 两个服务；SQLite 随 API 运行，不需要额外的数据库或 Redis。单写入节点的边界、事务和后台任务见[架构说明](docs/architecture.md)。外部服务虚线表示可选接入，未配置模型时仍能使用商城、FAQ 和人工客服。
-
-### 运营后台
-
-经营概览汇总订单、售后与客服待办。仓库人员可从低库存提醒定位仓库和规格，核对预占、待发和调拨锁定。
-
-![经营概览与运营待办](docs/screenshots/v030-dashboard.jpg)
-
-![多仓履约与库存核对](docs/screenshots/v030-warehouse.jpg)
-
-客服人员可以维护 FAQ，上传政策文档，经人工核对并发布后供客服检索。
-
-![客服知识库与文档发布](docs/screenshots/v030-knowledge.jpg)
-
-截图来源和商品图片许可见[素材说明](docs/assets.md#版本运行截图)。
 
 ## 从哪里读源码
 
@@ -164,7 +186,7 @@ docs/        开发说明、业务规则、验收报告和历史证据
 .github/     GitHub Actions 验证流程
 ```
 
-追踪刚才的下单流程，可从[结算页面](frontend/src/views/shop/CheckoutView.vue)进入[前端 API 调用](frontend/src/services/api.ts)，再看[后端 HTTP 入口](backend/src/app.ts)和[订单事务](backend/src/commerce.ts)。其他模块和脚本见[项目结构与阅读顺序](docs/project-structure.md)。
+追踪下单流程，可从[结算页面](frontend/src/views/shop/CheckoutView.vue)进入[前端 API 调用](frontend/src/services/api.ts)，再看[后端 HTTP 入口](backend/src/app.ts)和[订单事务](backend/src/commerce.ts)。其他模块和脚本见[项目结构与阅读顺序](docs/project-structure.md)。
 
 请求和数据流见[架构与运行边界](docs/architecture.md)，调用入口见[HTTP 接口总览](docs/api.md)。本地开发和测试见[开发指南](docs/development.md#本地开发)，生产发布从[上线核对](docs/production.md#上线核对)开始。
 

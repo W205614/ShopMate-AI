@@ -25,32 +25,43 @@ sudo -u '#1000' node --input-type=module -e 'import {randomBytes} from "node:cry
 
 编辑 `.env.production`，至少填写：
 
-| 配置                                                 | 作用                                                    |
-| ---------------------------------------------------- | ------------------------------------------------------- |
-| `PUBLIC_URL`、`DOMAIN`、`ACME_EMAIL`                 | HTTPS 源、域名与证书联系地址；`PUBLIC_URL` 不带末尾 `/` |
-| `COMPOSE_PROJECT_NAME`                               | 独立生产项目名，避免与本机及验收项目重名                |
-| `API_IMAGE`、`WEB_IMAGE`、`VCS_REF`                  | 同一已验证完整提交对应的镜像及 SHA                      |
-| `SECRETS_PATH`                                       | 宿主机密钥目录，容器内固定挂载为 `/run/secrets`         |
-| `PRODUCTION_STATE_PATH`、`BACKUP_PATH`、`ASSET_PATH` | 维护记录、备份、图片的独立宿主机目录                    |
-| `PAYMENT_CHANNELS`                                   | 已开通的支付产品，至少一个                              |
-| `SMTP_*` 或 `SMS_ENABLED` 与 `ALIYUN_*`              | 至少一种联系方式验证渠道                                |
+| 配置                                                 | 作用                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| `PUBLIC_URL`、`DOMAIN`、`ACME_EMAIL`                 | HTTPS 源、域名与证书联系地址；`PUBLIC_URL` 不带末尾 `/`     |
+| `COMPOSE_PROJECT_NAME`                               | 独立生产项目名，避免与本机及验收项目重名                    |
+| `API_IMAGE`、`WEB_IMAGE`、`VCS_REF`                  | 同一已验证完整提交对应的镜像及 SHA                          |
+| `CADDY_IMAGE`                                        | HTTPS 入口镜像，模板使用本地构建的 `shopmate-ai-edge:local` |
+| `SECRETS_PATH`                                       | 宿主机密钥目录，容器内固定挂载为 `/run/secrets`             |
+| `PRODUCTION_STATE_PATH`、`BACKUP_PATH`、`ASSET_PATH` | 维护记录、备份、图片的独立宿主机目录                        |
+| `PAYMENT_CHANNELS`                                   | 已开通的支付产品，至少一个                                  |
+| `SMTP_*` 或 `SMS_ENABLED` 与 `ALIYUN_*`              | 至少一种联系方式验证渠道                                    |
 
 `.env.production` 包含 SMTP、短信及存储凭据，始终保持私有。它和实际密钥均不提交 Git。生产模式拒绝演示重置、旧命令兼容及非 Secure Cookie；未配置的支付或验证渠道不能由页面绕过。AI 可继续关闭，规则与人工客服仍可使用。
 
 ## 首次发布与升级
 
-使用经过 CI 验证的镜像。现有 CI 导出 `validated-container-images`，可下载后通过 `docker load` 导入并标记成对应提交标签，或发布到自己的镜像仓库；不要将另一次本地构建当成相同镜像。预检核对 API/Web 镜像的 `org.opencontainers.image.revision` 与 `VCS_REF` 一致。
+先准备 API、Web 和 HTTPS 入口三张镜像。
+
+1. 将 `API_IMAGE`、`WEB_IMAGE` 设为[同版本公开镜像](container-distribution.md)，并将 `VCS_REF` 设为对应的完整提交 SHA。按下方命令拉取。若已用 `docker load` 导入 CI 的 `validated-container-images`，将镜像标记为配置中的名称，跳过拉取。预检会核对两张镜像的 `org.opencontainers.image.revision` 与 `VCS_REF`。
+2. 使用模板中的 `CADDY_IMAGE=shopmate-ai-edge:local` 时，在同版本源码根目录构建 `edge`。该镜像未随 API/Web 发布。升级时重新构建，避免复用旧的本地标签。构建要求和扫描步骤见 [HTTPS 入口安全说明](security/production-edge-security.md)。
+
+```sh
+docker compose --env-file .env.production -f deploy/compose.production.yaml pull api web
+docker compose --env-file .env.production -f deploy/compose.production.yaml build edge
+```
+
+三张镜像就绪后执行预检和维护发布。
 
 ```sh
 node scripts/production-preflight.mjs .env.production
 bash scripts/production-release.sh .env.production
 ```
 
-镜像未下载时预检会失败；发布脚本先校验文件配置，缺少指定镜像时拉取，再检查提交标签。已通过 `docker load` 导入的提交镜像直接复用。脚本写入维护标记，探测共享数据卷中的数据库；旧 API 已停止或容器已移除但数据库仍在时，也先执行升级前一致备份及校验，再向旧 API 发送 SIGTERM 排空，启动新镜像并等待健康。备份使用待发布镜像的一次性 CLI 容器读取共享数据卷，兼容旧镜像尚未包含图片备份命令的情况；该命令不启动 API，也不迁移源库。API 启动负责增量迁移；失败不自动切回旧程序、不清除维护标记，也不删除数据卷。
+单独预检要求 API 和 Web 镜像已在本地。发布脚本会尝试拉取缺失的镜像，无法自动构建本地 `edge`。脚本写入维护标记，探测共享数据卷中的数据库；旧 API 已停止或容器已移除但数据库仍在时，也先执行升级前一致备份及校验，再向旧 API 发送 SIGTERM 排空，启动新镜像并等待健康。备份使用待发布镜像的一次性 CLI 容器读取共享数据卷，兼容旧镜像尚未包含图片备份命令的情况；该命令不启动 API，也不迁移源库。API 启动负责增量迁移；失败不自动切回旧程序、不清除维护标记，也不删除数据卷。
 
 正常发布和 `--resume` 都在解除维护前执行运行核验：API/Web 各一个运行且健康的容器，实际镜像 ID 与配置镜像一致，提交标签等于 `VCS_REF`，API 处于生产模式。`--resume` 要求现有维护标记属于目标提交，并重新核验目标服务后解除维护。最后公网健康必须返回 `status=ok` 的 JSON；失败会恢复维护标记。只读人工核验可用 `node scripts/production-preflight.mjs .env.production --runtime`。`--skip-files`、`--skip-docker` 输出中会标出跳过项，不能作为发布验收；`--runtime` 不允许跳过 Docker 检查。
 
-此编排始终显式指定 `deploy/compose.production.yaml`，不加载本机 `compose.override.yaml`，也不修改本机 `.env`。当前 Windows 本机关闭自动备份的设置继续保留。
+此编排始终显式指定 `deploy/compose.production.yaml`，不加载本机 `compose.override.yaml`，也不修改本机 `.env`。
 
 首次部署后：
 
@@ -80,7 +91,6 @@ MONITOR_WEBHOOK_URL=填写自己的HTTPS告警接收地址
 
 ```sh
 sudo install -d -m 0700 -o 1000 -g 1000 /srv/shopmate-ai/runtime/prometheus /srv/shopmate-ai/runtime/alertmanager
-docker compose --env-file .env.production -f deploy/compose.production.yaml build edge
 docker compose --env-file .env.production -f deploy/compose.production.yaml --profile observability up -d --no-build --wait
 ```
 
@@ -109,7 +119,7 @@ docker compose --env-file .env.production -f deploy/compose.production.yaml --pr
 
 ## 开发验证入口
 
-为 v0.3.0 配置 HTTPS 时，先从 `v0.3.0` 标签源码构建本地 edge 镜像，再运行上述命令或维护发布脚本。API 和 Web 使用[同版本镜像](releases/release-v0.3.0.md#镜像与对应源码)。发布 CI 对 API、Web 和 edge 执行全严重级别原始扫描，入口构建及依赖修复见 [HTTPS 入口安全说明](security/production-edge-security.md)。
+生产镜像准备见[首次发布与升级](#首次发布与升级)。CI 对 API、Web 和 edge 执行全严重级别原始扫描。
 
 账号、支付、回调、存储等确定性 HTTP／协议验证进入现有后端测试；`deploy/compose.external-acceptance.yaml` 用独立的 18125/18126/18127 端口提供 Mailpit SMTP、邮件 API 和 Adobe S3Mock。后端设置 `MAILPIT_SMTP_PORT=18125`、`MAILPIT_API_URL=http://127.0.0.1:18126`、`S3MOCK_ENDPOINT=http://127.0.0.1:18127` 后运行本地服务测试。未提供这些变量时相关用例会跳过；完成适配器验收需启动上述服务并补跑。
 

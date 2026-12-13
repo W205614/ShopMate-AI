@@ -15,7 +15,7 @@
 
 ## 正常运行和观测
 
-日常 Compose 默认设置 `LOG_REQUESTS=true`、`BACKUP_DIR=/app/backups`，同时开启 API 请求日志和每日自动备份。`api_data` 保存 `/app/data/shopmate.sqlite`，宿主机 `BACKUP_PATH` 独立挂载到 `/app/backups`。生产环境应为备份目录配置独立介质、访问控制及容量监控；同机备份无法覆盖整机丢失。
+仓库的 `compose.yaml` 默认设置 `LOG_REQUESTS=true`、`BACKUP_DIR=/app/backups`，开启 API 请求日志和每日自动备份。`api_data` 保存 `/app/data/shopmate.sqlite`，宿主机 `BACKUP_PATH` 独立挂载到 `/app/backups`。本机覆盖文件可将 `BACKUP_DIR` 设为空来关闭自动备份。挂载目录存在并不代表已生成备份，需核对实际配置和最近一次通过校验的恢复点。生产环境应为备份目录配置独立介质、访问控制及容量监控，同机备份无法覆盖整机丢失。
 
 Linux 全新部署应在启动前按 [README](../README.md#3-启动服务) 创建备份绑定目录，供 API 运行用户 UID/GID `1000:1000` 写入，新目录权限为 `0700`。否则 Docker 自动创建的 root 属主目录可能导致 `backup_failed`，即使服务健康检查仍通过。自定义 `BACKUP_PATH` 时准备对应的宿主机目录；已有目录先核对用途、属主和权限，仅按需调整该目录本身，不要递归更改备份文件或其他数据。Windows Docker Desktop 通常无需同样的 Linux 属主设置，但仍应确认目录可写，并执行下文的首次手动备份与校验。
 

@@ -133,7 +133,10 @@ CI 使用 Trivy 扫描 API、Web 和生产 HTTPS 入口镜像中的系统包及�
 
 全部验证通过后，CI 导出 `validated-container-images` 构件（保留 1 天）。需要使用已验证的相同镜像时，可下载并解压其中的 `validated-images.tar.gz`，使用 `docker load` 导入，再将 `shopmate-ai-api:acceptance`、`shopmate-ai-web:acceptance` 标记为各自的 `:local` 标签，核对镜像的 `org.opencontainers.image.revision` 与通过 CI 的提交一致后，执行 `docker compose up -d --no-build --force-recreate --wait`。已有业务数据卷保持不变。
 
-浏览器测试自动启动隔离后端与 Vite，种子和测试账号仅写入 `backend/.e2e/`，运行前释放 3001/5173 端口。Windows 默认使用已安装的 Edge；Linux 需在 `frontend` 目录先执行 `npx playwright install --with-deps chromium`。
+**运行浏览器测试前先核对目标。** 默认不设置 `PLAYWRIGHT_BASE_URL` 和 `PLAYWRIGHT_DATABASE_PATH`，Playwright 会启动隔离后端和 Vite，使用 `backend/.e2e/shopmate.sqlite`。运行前释放 3001/5173 端口。Windows 默认使用已安装的 Edge。Linux 需在 `frontend` 目录先执行 `npx playwright install --with-deps chromium`。
+
+- 设置 `PLAYWRIGHT_DATABASE_PATH` 会覆盖本地测试库路径。[测试夹具](../frontend/e2e/fixtures.ts)会清空账号、会话等数据并重建测试数据，只能指定可丢弃的测试库。
+- 设置 `PLAYWRIGHT_BASE_URL` 后，[Playwright 配置](../frontend/playwright.config.ts)跳过自动启动，直接访问指定服务。确认目标是隔离环境后再运行，禁止指向日常或生产实例。
 
 外部容器写入验收必须使用独立项目、镜像标签、端口和数据卷，不能指向日常部署。完整命令、环境变量及边界见 [联合验收](archive/joint-acceptance.md)。日常环境只做健康与公开目录等只读检查。
 

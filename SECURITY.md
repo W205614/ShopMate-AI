@@ -1,6 +1,6 @@
 # 安全报告
 
-本仓库已启用 GitHub 私密漏洞报告。请使用[私密报告入口](https://github.com/W205614/ShopMate-AI/security/advisories/new)，不要通过公开 Issue、PR 或讨论发送可利用细节、真实凭据、个人资料、订单数据或数据库。
+本仓库已启用 GitHub 私密漏洞报告。请使用[私密报告入口](https://github.com/WangJinyangX/ShopMate-AI/security/advisories/new)，不要通过公开 Issue、PR 或讨论发送可利用细节、真实凭据、个人资料、订单数据或数据库。
 
 报告请包含受影响提交或镜像、部署模式、触发条件、最小合成复现、预期影响和已有缓解措施。仅在你拥有或获授权的环境验证；报告时不需要发送真实商户私钥、监控令牌或可识别个人的数据。
 

@@ -10,7 +10,7 @@
 
 ## 验证证据与范围
 
-修复提交 `2f6658df9faad61c74834c7beaf77299cd2af565` 上，旧实现新增三项回归失败，修复后六个相关文件 58/58 及后端类型检查通过。其 [CI 42625054014](https://github.com/W205614/ShopMate-AI/actions/runs/42625054014) 最终成功：后端 413、前端 57、主浏览器 134，隔离 HTTPS、容器交易、运营、恢复角色及合成 AI 验收通过。对应源码材料首次遇到 GitHub HTTP 429，仅重跑该作业后成功。
+修复提交 `2f6658df9faad61c74834c7beaf77299cd2af565` 上，旧实现新增三项回归失败，修复后六个相关文件 58/58 及后端类型检查通过。其 [CI 42625054014](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/42625054014) 最终成功：后端 413、前端 57、主浏览器 134，隔离 HTTPS、容器交易、运营、恢复角色及合成 AI 验收通过。对应源码材料首次遇到 GitHub HTTP 429，仅重跑该作业后成功。
 
 同一修复的代表性真实模型验收使用隔离内存库和合成账号，实际 3/4 次授权请求、4,210 tokens：商品搜索→商品详情→最终 grounded 回答完成，包含商品、规格、价格和可售库存，没有重复相同搜索或业务提案。空结果、重复查询和第四次收敛由本地回归覆盖，未补做真实空结果全流程；该单场景不代表所有模型质量验收。没有真实支付、通知或日常业务数据写入。
 
@@ -20,6 +20,6 @@
 
 [README](../../README.md#快速部署) 提供克隆、复制 `.env.example`、设置管理员密码及两个镜像变量、拉取、`up --no-build --wait` 的完整步骤。镜像为公开 Linux/amd64 API/Web Packages，无需 GitHub 登录、本机 Node.js/npm 或自行编译。首次启动的备份目录权限和已有数据升级要求沿用原说明；源码构建另列入口。
 
-目标为正式 [v0.1.3 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.1.3)、[API Package](https://github.com/users/W205614/packages/container/package/shopmate-ai-api) 和 [Web Package](https://github.com/users/W205614/packages/container/package/shopmate-ai-web)。通过最终 CI 验收的同一镜像直接推广，随 Release 提供对应源码与摘要材料，详见[容器分发](../container-distribution.md)。
+目标为正式 [v0.1.3 Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.1.3)、[API Package](https://github.com/users/WangJinyangX/packages/container/package/shopmate-ai-api) 和 [Web Package](https://github.com/users/WangJinyangX/packages/container/package/shopmate-ai-web)。通过最终 CI 验收的同一镜像直接推广，随 Release 提供对应源码与摘要材料，详见[容器分发](../container-distribution.md)。
 
 本机升级保留原数据、配置、账号和恢复资料，自动备份策略维持原状，原先停止的容器验收后恢复停止。真实商户渠道、公网生产部署和容量验收仍沿用既有边界；本次不操作生产环境。

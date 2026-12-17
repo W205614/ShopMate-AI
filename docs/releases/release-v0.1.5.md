@@ -17,11 +17,11 @@
 
 ## 分发与部署
 
-目标版本为公开正式 [v0.1.5 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.1.5)，以及公开 Linux/amd64 API/Web 镜像：
+目标版本为公开正式 [v0.1.5 Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.1.5)，以及公开 Linux/amd64 API/Web 镜像：
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.1.5
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.1.5
+API_IMAGE=ghcr.io/wangjinyangx/shopmate-ai-api:v0.1.5
+WEB_IMAGE=ghcr.io/wangjinyangx/shopmate-ai-web:v0.1.5
 ```
 
 发布工作流核对 Tag、源码提交与成功 CI，推广同一 CI 镜像及对应源码材料，不重新构建、不覆盖旧版本、不更新 `latest` 或部署生产。Release 随附 `container-sources-v0.1.5.tar.gz`、`SHA256SUMS`；许可与获取方式见 [容器分发](../container-distribution.md)。实际发布摘要与完成状态以 Release、发布工作流及本机交付记录为准，本说明不提前代表发布成功。

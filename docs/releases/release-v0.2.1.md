@@ -11,7 +11,7 @@
 
 API 与 Web 镜像支持 Linux/amd64。
 
-- `ghcr.io/w205614/shopmate-ai-api:v0.2.1`
-- `ghcr.io/w205614/shopmate-ai-web:v0.2.1`
+- `ghcr.io/wangjinyangx/shopmate-ai-api:v0.2.1`
+- `ghcr.io/wangjinyangx/shopmate-ai-web:v0.2.1`
 
-镜像摘要、发布验证记录、对应源码包和 SHA-256 校验文件见 [GitHub Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.1)。公开拉取和启动命令见[容器分发说明](../container-distribution.md)。
+镜像摘要、发布验证记录、对应源码包和 SHA-256 校验文件见 [GitHub Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.2.1)。公开拉取和启动命令见[容器分发说明](../container-distribution.md)。

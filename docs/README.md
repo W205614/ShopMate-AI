@@ -6,7 +6,7 @@
 
 当前正式版本为 [v0.3.0 智能导购与多仓履约](releases/release-v0.3.0.md)。预构建 API/Web 镜像、许可源码材料和升级入口见[容器分发说明](container-distribution.md)。
 
-近期版本包括 [v0.2.3 Agent 评测与用量](releases/release-v0.2.3.md)、[v0.2.2 优惠券权限与 AI 用量](releases/release-v0.2.2.md)、[v0.2.1 安全更新](releases/release-v0.2.1.md)和 [v0.2.0 多仓履约](releases/release-v0.2.0.md)。更早的功能与维护记录见 [GitHub Releases](https://github.com/W205614/ShopMate-AI/releases)。
+近期版本包括 [v0.2.3 Agent 评测与用量](releases/release-v0.2.3.md)、[v0.2.2 优惠券权限与 AI 用量](releases/release-v0.2.2.md)、[v0.2.1 安全更新](releases/release-v0.2.1.md)和 [v0.2.0 多仓履约](releases/release-v0.2.0.md)。更早的功能与维护记录见 [GitHub Releases](https://github.com/WangJinyangX/ShopMate-AI/releases)。
 
 | 文档                                       | 适用问题                                                       |
 | ------------------------------------------ | -------------------------------------------------------------- |

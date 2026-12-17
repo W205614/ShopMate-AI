@@ -16,7 +16,7 @@ RUN sed -i "s#https://dl-cdn.alpinelinux.org/alpine#${ALPINE_MIRROR%/}#g" /etc/a
     && apk --timeout 60 add 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
     && rm -rf /var/cache/apk/*
 ARG VCS_REF=local
-LABEL org.opencontainers.image.source="https://github.com/W205614/ShopMate-AI" \
+LABEL org.opencontainers.image.source="https://github.com/WangJinyangX/ShopMate-AI" \
       org.opencontainers.image.revision=$VCS_REF
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 RUN nginx -t

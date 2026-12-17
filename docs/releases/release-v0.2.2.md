@@ -11,7 +11,7 @@
 
 API 与 Web 镜像适用于 Linux/amd64。
 
-- `ghcr.io/w205614/shopmate-ai-api:v0.2.2`
-- `ghcr.io/w205614/shopmate-ai-web:v0.2.2`
+- `ghcr.io/wangjinyangx/shopmate-ai-api:v0.2.2`
+- `ghcr.io/wangjinyangx/shopmate-ai-web:v0.2.2`
 
-新部署克隆 `v0.2.2` 源码，按[快速部署](../../README.md#快速部署)初始化配置，将 `API_IMAGE` 和 `WEB_IMAGE` 设为上面的版本镜像。镜像摘要、对应源码包和 SHA-256 校验文件见 [GitHub Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.2)。
+新部署克隆 `v0.2.2` 源码，按[快速部署](../../README.md#快速部署)初始化配置，将 `API_IMAGE` 和 `WEB_IMAGE` 设为上面的版本镜像。镜像摘要、对应源码包和 SHA-256 校验文件见 [GitHub Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.2.2)。

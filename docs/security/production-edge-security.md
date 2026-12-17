@@ -1,6 +1,6 @@
 # HTTPS 入口依赖修复与验证
 
-2026-12-10 的 v0.2.3 候选扫描在自建 Caddy 二进制发现 6 个 Go 标准库公告及其中 2 个对应的 `golang.org/x/net` 公告。构建输入更新为 Go 1.27.5 和 `golang.org/x/net` v0.64.0，Caddy 应用版本仍为 2.11.9。见 [Go 安全发布](https://groups.google.com/g/golang-announce/c/m-SiZ8ZdQyI/m/aUSQXs10AQAJ)和[候选原始扫描](https://github.com/W205614/ShopMate-AI/actions/runs/48512915997)。
+2026-12-10 的 v0.2.3 候选扫描在自建 Caddy 二进制发现 6 个 Go 标准库公告及其中 2 个对应的 `golang.org/x/net` 公告。构建输入更新为 Go 1.27.5 和 `golang.org/x/net` v0.64.0，Caddy 应用版本仍为 2.11.9。见 [Go 安全发布](https://groups.google.com/g/golang-announce/c/m-SiZ8ZdQyI/m/aUSQXs10AQAJ)和[候选原始扫描](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/48512915997)。
 
 核对日期：2026-11-10。固定上游 `caddy:2.11.9-alpine@sha256:71d41fe4b1ae92a058abc87afe614178b996d8a6b96d0f4c71ae30606e5927e3` 的原始扫描包含 2 HIGH、4 MEDIUM、1 UNKNOWN。官方最新正式 [Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 仍包含这些旧依赖，不能将“拉取最新版”视作修复。
 
@@ -74,13 +74,13 @@ CI 构建同一 edge 输入，保留完整原始报告，对 API/Web/edge 的所
 | 隔离 HTTP/TLS                            | 8/8，客户端使用镜像内 curl 正常验证测试证书并协商 HTTP/2；内部网络无宿主端口和公网 ACME 请求 |
 | 配置及维护发布协议回归                   | 10/10，后端类型检查通过                                                                      |
 
-本机镜像 Image ID：`sha256:9fd0da2e5aafada398b9814f794294b40d971eb6f54f6c26c0394f72eb6e3a4b`，本地验证标签为 `shopmate-ai-edge:patched`。CI 会从相同锁定输入独立构建，并保留目标提交的原始扫描与运行结果；CI 的实际结果以 [Application validation](https://github.com/W205614/ShopMate-AI/actions/workflows/validation.yml) 为准。本机通过不代表公网证书、真实生产部署或生产容量验收。
+本机镜像 Image ID：`sha256:9fd0da2e5aafada398b9814f794294b40d971eb6f54f6c26c0394f72eb6e3a4b`，本地验证标签为 `shopmate-ai-edge:patched`。CI 会从相同锁定输入独立构建，并保留目标提交的原始扫描与运行结果；CI 的实际结果以 [Application validation](https://github.com/WangJinyangX/ShopMate-AI/actions/workflows/validation.yml) 为准。本机通过不代表公网证书、真实生产部署或生产容量验收。
 
 首次模块下载连接中断、OpenSSL 缺少系统配置，以及 Docker Desktop 内部网络端口映射限制的夹具失败记录均保留；没有将这些初次失败改述为首次通过。夹具现在使用自身 OpenSSL 配置和容器内校验，不修改主机证书信任或开放额外网络。
 
 ## 2026-11-12 Go 标准库安全增补
 
-[CI 43136001580](https://github.com/W205614/ShopMate-AI/actions/runs/43136001580) 的 API/Web 扫描通过，edge 的原始完整报告新增 1 项 UNKNOWN：CVE-2026-97054，实际二进制使用 Go 1.27.3。硬门禁按预期失败，没有过滤该项。
+[CI 43136001580](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/43136001580) 的 API/Web 扫描通过，edge 的原始完整报告新增 1 项 UNKNOWN：CVE-2026-97054，实际二进制使用 Go 1.27.3。硬门禁按预期失败，没有过滤该项。
 
 [Go 官方漏洞记录](https://github.com/golang/vulndb/blob/master/data/osv/GO-2026-6859.json)说明，HTTP/1 服务在并发读取请求体、写响应头并超过 MaxBytesReader 限制时可能因竞态崩溃，修复边界为 1.26.11、1.27.4。[Go 发布记录](https://go.dev/doc/devel/release#go1.27.4)确认 1.27.4 已正式发布。这里直接更新编译器并重建标准库，不以特定代理配置是否触发该竞态作为豁免依据。
 

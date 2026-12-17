@@ -1,14 +1,14 @@
 # 容器分发与第三方源码
 
-API 和 Web 镜像适用于 Linux/amd64，分别发布到 `ghcr.io/w205614/shopmate-ai-api` 和 `ghcr.io/w205614/shopmate-ai-web`。版本使用不可覆盖的 `vX.Y.Z` 标签，部署时可固定到 [v0.3.0 发布页列出的 Registry 摘要](releases/release-v0.3.0.md#镜像与对应源码)。生产 Caddy 入口从同版本源码构建。
+API 和 Web 镜像适用于 Linux/amd64，分别发布到 `ghcr.io/wangjinyangx/shopmate-ai-api` 和 `ghcr.io/wangjinyangx/shopmate-ai-web`。版本使用不可覆盖的 `vX.Y.Z` 标签，部署时可固定到 [v0.3.0 发布页列出的 Registry 摘要](releases/release-v0.3.0.md#镜像与对应源码)。生产 Caddy 入口从同版本源码构建。
 
 ## 获取和启动
 
-按 [README](../README.md#快速部署) 克隆 `v0.3.0`，从标签中的 `.env.example` 初始化 `.env`，设置管理员密码和所需的数据路径。在 `.env` 中取消注释以下两个镜像变量。公开镜像无需安装 Node.js/npm、本机构建或 GitHub 登录。
+按 [README](../README.md#快速部署) 克隆 `v0.3.0`，从标签中的 `.env.example` 初始化 `.env`，设置管理员密码和所需的数据路径。在 `.env` 中按下方示例设置镜像变量，替换旧标签中的仓库地址。公开镜像无需安装 Node.js/npm、本机构建或 GitHub 登录。
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.3.0
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.3.0
+API_IMAGE=ghcr.io/wangjinyangx/shopmate-ai-api:v0.3.0
+WEB_IMAGE=ghcr.io/wangjinyangx/shopmate-ai-web:v0.3.0
 ```
 
 ```sh

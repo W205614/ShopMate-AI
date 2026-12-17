@@ -25,7 +25,7 @@ AI 控制器、工具协议和调用预算沿用 v0.1.3，复用 2026-11-09 隔�
 
 ## 分发与本机升级
 
-已发布一个正式 [v0.1.4 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.1.4) 和既有公开 Linux/amd64 [API](https://github.com/users/W205614/packages/container/package/shopmate-ai-api)、[Web](https://github.com/users/W205614/packages/container/package/shopmate-ai-web) Packages。发布流程推广最终成功 CI 的同一镜像，不重新构建，不覆盖旧标签或更新 latest。Release 随附对应源码材料和 SHA-256 摘要，获取与许可说明见[容器分发](../container-distribution.md)。
+已发布一个正式 [v0.1.4 Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.1.4) 和既有公开 Linux/amd64 [API](https://github.com/users/WangJinyangX/packages/container/package/shopmate-ai-api)、[Web](https://github.com/users/WangJinyangX/packages/container/package/shopmate-ai-web) Packages。发布流程推广最终成功 CI 的同一镜像，不重新构建，不覆盖旧标签或更新 latest。Release 随附对应源码材料和 SHA-256 摘要，获取与许可说明见[容器分发](../container-distribution.md)。
 
 已有日常环境升级前保留一致快照、配置和恢复资料，使用同一已验收镜像核对健康、页面及数据库，再恢复原来的停止状态。自动备份和副本策略维持原状。本机日常环境已升级到同一 v0.1.4 镜像，两个服务 healthy，五个 HTTP 入口及只读目录浏览器 1/1 通过。停止后数据库完整性 `ok`、外键错误 0，78 表中 77 表摘要一致，仅后台调度表 `job_queue` 变化；原配置、挂载、禁用自动备份策略不变，验收后恢复停止。升级前后完整数据副本、手动备份与配置恢复材料保留在本机。
 
@@ -34,9 +34,9 @@ AI 控制器、工具协议和调用预算沿用 v0.1.3，复用 2026-11-09 隔�
 | 对象                   | 身份与结果                                                                                                 |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
 | 源码与 Tag             | `v0.1.4` → `355ba72d8dbe1ad1e7a6e3210114663e602eb7a0`                                                      |
-| Application validation | [42784300849](https://github.com/W205614/ShopMate-AI/actions/runs/42784300849)，第 1 次运行成功            |
-| CodeQL                 | [42784300806](https://github.com/W205614/ShopMate-AI/actions/runs/42784300806)，三个语言分析成功，未解决 0 |
-| 发布                   | [42787912640](https://github.com/W205614/ShopMate-AI/actions/runs/42787912640)，推广同一 CI 镜像，成功     |
+| Application validation | [42784300849](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/42784300849)，第 1 次运行成功            |
+| CodeQL                 | [42784300806](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/42784300806)，三个语言分析成功，未解决 0 |
+| 发布                   | [42787912640](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/42787912640)，推广同一 CI 镜像，成功     |
 | API Registry digest    | `sha256:7860e2603da9b4d457e14fa3c88d099528babeb3fe2a1819ebe90c6834e9d872`                                  |
 | Web Registry digest    | `sha256:32156053b0a5bda9cbade13f9f7938e1b290b7147e4df7251de705dcf4ac973d`                                  |
 

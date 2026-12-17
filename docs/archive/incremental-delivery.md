@@ -6,22 +6,22 @@
 
 | 顺序 | 功能 | 实施状态 |
 | --- | --- | --- |
-| 1 | 设置编辑可靠性 | 已通过 [797c44e 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39016577468) |
-| 2 | 双端请求结果与错误恢复 | 已通过 [67ad4f7 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39018065432) |
-| 3 | 下单异常恢复 | 已通过 [9011c51 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39019211109) |
-| 4 | 购物车库存变化恢复 | 已通过 [1c33302 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39019803924) |
-| 5 | 订单评价入口 | 已通过 [75e7e62 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39020462654) |
-| 6 | 再次购买反馈 | 已通过 [a2e9f1d 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39021085333) |
-| 7 | 商品与分类编辑 | 已通过 [7d6098d 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39022167765) |
-| 8 | 后台订单工作台 | 已通过 [b359ae6 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39023209533) |
-| 9 | 后台售后工作台 | 已通过 [98f4e97 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39024570560) |
-| 10 | 库存补货与盘点 | 已通过 [7a4e30f 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39026113046) |
-| 11 | 财务查询与对账 | 已通过 [ab70cc8 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39027084306) |
-| 12 | 优惠券双端体验 | 已通过 [16f2949 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39028381801) |
-| 13 | 评价管理一致性 | 已通过 [55eab83 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39029474148) |
-| 14 | 经营概览与待办 | 已通过 [c819ecc 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39030349076) |
-| 15 | 人工客服工作台 | 已通过 [150834a 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39031464240) |
-| 16 | 通用列表约定收尾 | 已通过 [2bdd89d 的完整 CI](https://github.com/W205614/ShopMate-AI/actions/runs/39034655538) |
+| 1 | 设置编辑可靠性 | 已通过 [797c44e 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39016577468) |
+| 2 | 双端请求结果与错误恢复 | 已通过 [67ad4f7 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39018065432) |
+| 3 | 下单异常恢复 | 已通过 [9011c51 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39019211109) |
+| 4 | 购物车库存变化恢复 | 已通过 [1c33302 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39019803924) |
+| 5 | 订单评价入口 | 已通过 [75e7e62 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39020462654) |
+| 6 | 再次购买反馈 | 已通过 [a2e9f1d 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39021085333) |
+| 7 | 商品与分类编辑 | 已通过 [7d6098d 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39022167765) |
+| 8 | 后台订单工作台 | 已通过 [b359ae6 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39023209533) |
+| 9 | 后台售后工作台 | 已通过 [98f4e97 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39024570560) |
+| 10 | 库存补货与盘点 | 已通过 [7a4e30f 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39026113046) |
+| 11 | 财务查询与对账 | 已通过 [ab70cc8 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39027084306) |
+| 12 | 优惠券双端体验 | 已通过 [16f2949 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39028381801) |
+| 13 | 评价管理一致性 | 已通过 [55eab83 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39029474148) |
+| 14 | 经营概览与待办 | 已通过 [c819ecc 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39030349076) |
+| 15 | 人工客服工作台 | 已通过 [150834a 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39031464240) |
+| 16 | 通用列表约定收尾 | 已通过 [2bdd89d 的完整 CI](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/39034655538) |
 
 ## 1. 设置编辑可靠性
 

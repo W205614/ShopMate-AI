@@ -18,7 +18,7 @@ ShopMate-AI 面向单商家自营商城。顾客可以在首页描述预算和�
 
 支持使用 GPT 对检索候选片段重排，复用对话接口并校验返回的编号。默认仍支持原有独立重排服务。配置见 [AI 客服](../ai-support.md)。
 
-2026-12-13，[发布提交](https://github.com/W205614/ShopMate-AI/commit/b396a4801589740898ef143d54f9f9caf1dbe6ed)的 [CI 合成回归](https://github.com/W205614/ShopMate-AI/actions/runs/49067641698)通过 40 条协议契约和 18 条独立任务。以下两轮在同一最终镜像和题集上使用真实模型，业务数据均为合成数据。对话和重排使用 `gpt-6-luna`，向量模型为 `text-embedding-3-large`。
+2026-12-13，[发布提交](https://github.com/WangJinyangX/ShopMate-AI/commit/b396a4801589740898ef143d54f9f9caf1dbe6ed)的 [CI 合成回归](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/49067641698)通过 40 条协议契约和 18 条独立任务。以下两轮在同一最终镜像和题集上使用真实模型，业务数据均为合成数据。对话和重排使用 `gpt-6-luna`，向量模型为 `text-embedding-3-large`。
 
 | 结果               | 首轮  | 隔离环境复测 |
 | ------------------ | ----- | ------------ |
@@ -34,6 +34,6 @@ ShopMate-AI 面向单商家自营商城。顾客可以在首页描述预算和�
 
 Web 镜像升级至 Nginx 1.30.9，修复原基础镜像扫描发现的六项问题。详见 [Nginx 安全公告](https://nginx.org/en/security_advisories.html)。
 
-Linux/amd64 镜像使用 `ghcr.io/w205614/shopmate-ai-api:v0.3.0` 和 `ghcr.io/w205614/shopmate-ai-web:v0.3.0`。镜像摘要、对应源码归档和校验文件见 [GitHub Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.3.0)。
+Linux/amd64 镜像使用 `ghcr.io/wangjinyangx/shopmate-ai-api:v0.3.0` 和 `ghcr.io/wangjinyangx/shopmate-ai-web:v0.3.0`。镜像摘要、对应源码归档和校验文件见 [GitHub Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.3.0)。
 
 业务和存储版本保持 6 和 1。首次安装参见[快速部署](../../README.md#快速部署)。已有部署请保留配置及原数据卷，并在切换前准备[可验证的恢复集](../production.md#备份与失败恢复)。

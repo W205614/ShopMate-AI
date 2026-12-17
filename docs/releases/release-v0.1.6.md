@@ -12,9 +12,9 @@
 
 ## 镜像与验证范围
 
-公开 Linux/amd64 镜像为 `ghcr.io/w205614/shopmate-ai-api:v0.1.6` 和 `ghcr.io/w205614/shopmate-ai-web:v0.1.6`。发布流程使用应用 CI 已验收的两个镜像及对应源码材料。摘要和附件以 [GitHub Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.1.6) 为准。部署和许可说明见[容器分发](https://github.com/W205614/ShopMate-AI/blob/v0.1.6/docs/container-distribution.md)。升级前按[生产指南](https://github.com/W205614/ShopMate-AI/blob/v0.1.6/docs/production.md)准备一致的恢复资料，保留现有配置和业务卷。
+公开 Linux/amd64 镜像为 `ghcr.io/wangjinyangx/shopmate-ai-api:v0.1.6` 和 `ghcr.io/wangjinyangx/shopmate-ai-web:v0.1.6`。发布流程使用应用 CI 已验收的两个镜像及对应源码材料。摘要和附件以 [GitHub Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.1.6) 为准。部署和许可说明见[容器分发](https://github.com/WangJinyangX/ShopMate-AI/blob/v0.1.6/docs/container-distribution.md)。升级前按[生产指南](https://github.com/WangJinyangX/ShopMate-AI/blob/v0.1.6/docs/production.md)准备一致的恢复资料，保留现有配置和业务卷。
 
-发布时使用隔离数据、模拟支付和合成模型响应。真实商户、通知物流及公网部署仍待实网验收。生产 Caddy 入口可按[入口安全说明](https://github.com/W205614/ShopMate-AI/blob/v0.1.6/docs/security/production-edge-security.md)从本版本源码构建；本次分发的两个应用镜像用于现有 API/Web 编排。
+发布时使用隔离数据、模拟支付和合成模型响应。真实商户、通知物流及公网部署仍待实网验收。生产 Caddy 入口可按[入口安全说明](https://github.com/WangJinyangX/ShopMate-AI/blob/v0.1.6/docs/security/production-edge-security.md)从本版本源码构建；本次分发的两个应用镜像用于现有 API/Web 编排。
 
 ## 2026-11-23 真实模型补验
 

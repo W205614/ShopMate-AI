@@ -9,6 +9,6 @@
 
 ## 镜像与验收范围
 
-应用镜像为 `ghcr.io/w205614/shopmate-ai-api:v0.1.7` 和 `ghcr.io/w205614/shopmate-ai-web:v0.1.7`，支持 Linux/amd64。镜像摘要、许可和对应源码见本版本 Release。升级前保留现有配置、业务卷和匹配的一致恢复资料。
+应用镜像为 `ghcr.io/wangjinyangx/shopmate-ai-api:v0.1.7` 和 `ghcr.io/wangjinyangx/shopmate-ai-web:v0.1.7`，支持 Linux/amd64。镜像摘要、许可和对应源码见本版本 Release。升级前保留现有配置、业务卷和匹配的一致恢复资料。
 
 本轮验收范围为个人日常场景，使用隔离数据、模拟交易和合成模型响应。真实商户联调、客户数据合规评审、外部通知送达和生产上线演练按[接入清单](../integrations.md#本地验证与实网验收)安排。

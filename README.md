@@ -69,11 +69,11 @@ flowchart LR
 ### 2. 获取项目与配置
 
 ```sh
-git clone --branch v0.3.0 https://github.com/W205614/ShopMate-AI.git
+git clone --branch v0.3.0 https://github.com/WangJinyangX/ShopMate-AI.git
 cd ShopMate-AI
 ```
 
-使用 v0.3.0 标签中的 Compose 配置和同版本镜像。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。镜像摘要与对应源码附件见 [v0.3.0 Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.3.0)。
+使用 v0.3.0 标签中的 Compose 配置和同版本镜像。已有环境升级前请保留原配置和业务卷，并按[生产指南](docs/production.md#备份与失败恢复)准备可验证的恢复资料。镜像摘要与对应源码附件见 [v0.3.0 Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.3.0)。
 
 在项目根目录复制配置模板。Windows PowerShell：
 
@@ -103,11 +103,11 @@ ls -ldn -- ./backups
 
 已有目录先核对用途和权限，仅按需调整目录本身。Windows Docker Desktop 通常可直接启动。首次备份的可写性和恢复校验见[可靠性与运维](docs/reliability.md#正常运行和观测)。
 
-**使用公开镜像**。在 `.env` 中取消注释以下两行。公开拉取无需 GitHub 登录。
+**使用公开镜像**。在 `.env` 中使用以下两行，替换旧版示例中的镜像地址。公开拉取无需 GitHub 登录。
 
 ```dotenv
-API_IMAGE=ghcr.io/w205614/shopmate-ai-api:v0.3.0
-WEB_IMAGE=ghcr.io/w205614/shopmate-ai-web:v0.3.0
+API_IMAGE=ghcr.io/wangjinyangx/shopmate-ai-api:v0.3.0
+WEB_IMAGE=ghcr.io/wangjinyangx/shopmate-ai-web:v0.3.0
 ```
 
 ```sh
@@ -147,12 +147,12 @@ docker compose ps
 
 [v0.3.0 发布验收](docs/releases/release-v0.3.0.md#评测与验收)使用合成商品、政策和订单。下表区分模拟模型回归和最终镜像上的真实模型调用。
 
-| 验证项目                                                                       | 首轮                           | 复测  |
-| ------------------------------------------------------------------------------ | ------------------------------ | ----- |
-| [CI 合成回归](https://github.com/W205614/ShopMate-AI/actions/runs/49067641698) | 协议契约 40/40，独立任务 18/18 | —     |
-| 真实模型任务通过数                                                             | 16/18                          | 18/18 |
-| 独立政策查询在前六名命中（Hit@6）                                              | 12/12                          | 12/12 |
-| 独立政策查询发生降级                                                           | 0/12                           | 3/12  |
+| 验证项目                                                                            | 首轮                           | 复测  |
+| ----------------------------------------------------------------------------------- | ------------------------------ | ----- |
+| [CI 合成回归](https://github.com/WangJinyangX/ShopMate-AI/actions/runs/49067641698) | 协议契约 40/40，独立任务 18/18 | —     |
+| 真实模型任务通过数                                                                  | 16/18                          | 18/18 |
+| 独立政策查询在前六名命中（Hit@6）                                                   | 12/12                          | 12/12 |
+| 独立政策查询发生降级                                                                | 0/12                           | 3/12  |
 
 首轮有两项任务因上游请求失败未通过。复测时，两条独立政策查询改用关键词检索，一条保留融合排序。命中只表示目标片段进入前六名。本次未做独立人工评分，结果不足以证明 GPT 重排提升了排序质量。复跑方法见 [AI 质量验证](docs/ai-quality.md)和[开发指南](docs/development.md#验证命令)。
 
@@ -194,4 +194,4 @@ docs/        开发说明、业务规则、验收报告和历史证据
 
 ## 许可证
 
-原创代码和文档以 [MIT](LICENSE) 发布。第三方依赖、字体和照片保留各自许可，详见[第三方说明](THIRD_PARTY_NOTICES.md)与[图片署名](docs/assets.md)。正式版本、升级说明与已知限制见 [Releases](https://github.com/W205614/ShopMate-AI/releases)。
+原创代码和文档以 [MIT](LICENSE) 发布。第三方依赖、字体和照片保留各自许可，详见[第三方说明](THIRD_PARTY_NOTICES.md)与[图片署名](docs/assets.md)。正式版本、升级说明与已知限制见 [Releases](https://github.com/WangJinyangX/ShopMate-AI/releases)。

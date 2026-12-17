@@ -28,5 +28,5 @@ COPY --from=build /out/licenses/ /usr/share/licenses/shopmate-edge/
 COPY --from=build /out/build-info.txt /out/modules.txt /usr/share/caddy/
 ARG VCS_REF=local
 LABEL org.opencontainers.image.title="ShopMate-AI dependency-updated Caddy edge" \
-      org.opencontainers.image.source="https://github.com/W205614/ShopMate-AI" \
+      org.opencontainers.image.source="https://github.com/WangJinyangX/ShopMate-AI" \
       org.opencontainers.image.revision=$VCS_REF

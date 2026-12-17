@@ -15,10 +15,10 @@
 
 | 镜像                                     | Registry 摘要                                                             |
 | ---------------------------------------- | ------------------------------------------------------------------------- |
-| `ghcr.io/w205614/shopmate-ai-api:v0.2.0` | `sha256:f9c5228d1c355a207332430257c85d0831b5fcd7141d14d796f13bf62d01c511` |
-| `ghcr.io/w205614/shopmate-ai-web:v0.2.0` | `sha256:47993cfe71d29d65406fdf44240d74c0d00bb08badd7af8f6dd69f2ab60c1144` |
+| `ghcr.io/wangjinyangx/shopmate-ai-api:v0.2.0` | `sha256:f9c5228d1c355a207332430257c85d0831b5fcd7141d14d796f13bf62d01c511` |
+| `ghcr.io/wangjinyangx/shopmate-ai-web:v0.2.0` | `sha256:47993cfe71d29d65406fdf44240d74c0d00bb08badd7af8f6dd69f2ab60c1144` |
 
-对应源码归档及校验文件见 [GitHub Release](https://github.com/W205614/ShopMate-AI/releases/tag/v0.2.0)。
+对应源码归档及校验文件见 [GitHub Release](https://github.com/WangJinyangX/ShopMate-AI/releases/tag/v0.2.0)。
 
 Web 镜像使用 Nginx 1.30.8，包含 CVE-2026-132779 的修复。见 [Nginx 安全公告](https://nginx.org/en/security_advisories.html)。
 
